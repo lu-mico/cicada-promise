@@ -25,6 +25,9 @@
 
 ENABLED = True
 
+# 章级整章判据的一行说明（`tracks/chapter_checks.py` 的表头用；不参与判定）
+CHAPTER_CHECK_SUMMARY = "D2 跨切片累加 · D1／D7 整章扫"
+
 # D6：B 线不得出现的死因定性词（定性词，不是普通用法）
 B_DEATH_VERDICTS = ("自杀", "病故")
 # D6：「意外」只报 WARN（普通用法可能无辜，交评审看）
@@ -79,6 +82,15 @@ def ch8_hits(body, is_b=True):
     return errs, warns
 
 
+def scene_hits(body, title=None, is_b=True):
+    """统一入口（`tracks/check.py` 的章级注册表用）：逐场口径。
+
+    `title` 只供各章自行取用（ch8 不看切片标题）；**行为与 `ch8_hits` 完全一致**
+    （2026-11-29 为 ch9 注册表抽公共入口时加，不改任何判定）。
+    """
+    return ch8_hits(body, is_b=is_b)
+
+
 def chapter_hits(scenes):
     """**整章**聚合（跨切片累加）——返回 (errors, warns)。
 
@@ -125,6 +137,29 @@ def chapter_hits(scenes):
     if b_span:
         errs.append(f"D2：整章 B 线「{ALLOWED_PHRASE}」×{b_span}（B 线 0 次）→ 出现在 {'、'.join(b_where)}")
     return errs, warns
+
+
+# ── 整章判据的自测用例（`tracks/ch8_chapter_checks.py --selftest` 用）────────
+# 2026-11-29：从 `ch8_chapter_checks.py` 原样搬入（通用脚本按章取用）——**期望值与用例名一字未改**。
+# 结构：(名称, [(标签, 正文, 是否 B 线), ...], 应当报错)
+SELFTEST_CASES = [
+    ("跨切片·两条 A 线各 1 次「三十年前」→ 必须红",
+     [("ch8-A1.md·A1", "　那封信是三十年前写的。", False),
+      ("ch8-A3.md·A3", "　又是三十年前的事。", False)], True),
+    ("单切片·A 线 1 次「三十年前」→ 必须绿",
+     [("ch8-A1.md·A1", "　那封信是三十年前写的。", False)], False),
+    ("单切片·A 线 2 次「三十年前」→ 必须红",
+     [("ch8-A3.md·A3", "　那是三十年前的案子。也是三十年前的。", False)], True),
+    ("B 线 1 次「三十年前」→ 必须红",
+     [("ch8-B1.md·B1", "　她记得三十年前的事。", True)], True),
+    ("任一切片出现「林默」→ 必须红",
+     [("ch8-A2.md·A2", "　林默站在门口。", False)], True),
+    ("任一切片出现「胸针」→ 必须红",
+     [("ch8-A1.md·A1", "　桌上放着一枚胸针。", False)], True),
+    ("干净章 → 必须绿",
+     [("ch8-A1.md·A1", "　她把纸边对齐，抹了两遍。", False),
+      ("ch8-B1.md·B1", "　母亲把帘子拉上一半。", True)], False),
+]
 
 
 # ── 旧（坏的）判据，供 gate_selftest.py --prove 用 ─────────────────────────

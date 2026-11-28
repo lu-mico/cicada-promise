@@ -56,6 +56,10 @@ if [ "$PROVE" = "1" ]; then
   if [ -f "tracks/${CHAPTER}_chapter_checks.py" ]; then
     python3 tracks/${CHAPTER}_chapter_checks.py --prove
     rc3=$?
+  elif [ -f "tracks/${CHAPTER}_rules.py" ]; then
+    # 无本章薄壳但有章级规则 → 直接跑通用脚本（ch9 起就是这条路径）
+    python3 tracks/chapter_checks.py --chapter "${CHAPTER}" --prove
+    rc3=$?
   fi
   echo ""
   python3 tracks/ch5_frozen_check.py --prove
@@ -156,15 +160,39 @@ step "[1f] projection.py（体量投影，advisory）" python3 tracks/projection
 step "[2] ngram_scan.py --chapter ${CHAPTER}（跨章硬门禁必须 0 命中）" python3 tracks/ngram_scan.py --chapter ${CHAPTER}
 
 echo ""
-echo "--- [2b] 整章级判据（跨切片累加 · 有才跑；缺则本链不完整，见 [4]）---"
+echo "--- [2b] 整章级判据（跨切片累加 · **缺即判红**）---"
+# ⚠️ 2026-11-29 修假绿：旧写法在缺 `tracks/<章>_chapter_checks.py` 时**只印一行、不判红** →
+#    整章口径（「三十年前整章 1 次」「林默全章 0 次」「复仇全章 1 次」）**静默跳过**，
+#    而逐场门禁拦不住跨场超限 → 链是绿的、章是破的。
+#    现口径：有壳跑壳；无壳但有 `<章>_rules.py`（章级规则已落仓）→ 跑通用脚本；
+#    两者都没有：ch3–ch7 属**历史章**（交付时并没有整章口径，不追溯）→ 印明「已知缺」；
+#    **ch8 起缺即判红**（ch8 起整章口径存在，缺＝有人把判据拆了/没接上）。
+CHAPTER_CHECK_LEGACY="ch3 ch4 ch5 ch6 ch7"
+is_legacy_chapter() {
+  # ⚠️ 用 case 而不是 `for c in $VAR`：本脚本用 **zsh** 跑，zsh 不对未加引号的变量做分词
+  #   （`$CHAPTER_CHECK_LEGACY` 会变成一整个词 → 历史章全判成非历史 → 误报红）。
+  case "$1" in
+    ch3|ch4|ch5|ch6|ch7) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+rc2b=0
 if [ -f "tracks/${CHAPTER}_chapter_checks.py" ]; then
   python3 tracks/${CHAPTER}_chapter_checks.py
-  rc=$?
-  echo "exit=$rc"
-  if [ $rc -ne 0 ]; then FAIL=1; fi
+  rc2b=$?
+elif [ -f "tracks/${CHAPTER}_rules.py" ]; then
+  python3 tracks/chapter_checks.py --chapter "${CHAPTER}"
+  rc2b=$?
+elif is_legacy_chapter "$CHAPTER"; then
+  echo "（${CHAPTER} 属历史章 ch3–ch7：交付时无整章级口径 → 缺是**已知**，不判红；ch8 起缺即判红）"
+  rc2b=0
 else
-  echo "（本章无 tracks/${CHAPTER}_chapter_checks.py —— 本章无整章级判据）"
+  echo "[FAIL] ${CHAPTER} 缺整章级判据（既无 tracks/${CHAPTER}_chapter_checks.py，也无 tracks/${CHAPTER}_rules.py）"
+  echo "       → 整章口径会被静默跳过＝假绿，本步判红"
+  rc2b=1
 fi
+echo "exit=$rc2b"
+if [ $rc2b -ne 0 ]; then FAIL=1; fi
 
 echo ""
 echo "--- [3] compose.py ${CHAPTER} → manuscripts/ 必须无 diff（重合成逐字节一致）---"

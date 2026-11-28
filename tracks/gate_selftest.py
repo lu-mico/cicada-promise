@@ -31,6 +31,7 @@ import span_rules as sr  # noqa: E402
 import bline_rules as br  # noqa: E402
 import line_rules as lr  # noqa: E402
 import ch8_rules as ch8r  # noqa: E402  —— ch8 章级红线（2026-11-24 立轨）
+import ch9_rules as ch9r  # noqa: E402  —— ch9 章级红线（2026-11-29 立轨）
 
 # ── 主题句用例（negative case：喂必然违规的句子，断言「必须命中」）───────────
 # 前 6 条＝已交付写法回归；后 12 条＝**攻击用**（最容易漏的写法）。
@@ -95,7 +96,7 @@ CH8_CASES = [
     ("ch8·A线·「三十年前的」一次·放行", '　那是三十年前的案子。', False, 8, False),
     ("ch8·A线·「三十年前的」两次·拦", '　那是三十年前的案子。也是三十年前的。', False, 8, True),
     ("ch8·B线·「三十年前」·拦", '　她记得三十年前的事。', True, 8, True),
-    ("ch7·A线·「三十年前」·拦（放行只在 ch8）", '　那封信是三十年前写的。', False, 7, True),
+    ("ch7·A线·「三十年前」·拦（放行只在 ch8／ch9）", '　那封信是三十年前写的。', False, 7, True),
     ("ch8·A线·林默·拦（D1）", '　林默站在门口。', False, 8, True),
     ("ch8·B线·林默·拦（D4）", '　林默没有来。', True, 8, True),
     ("ch8·B线·「自杀」·拦（D6）", '　报上写着少女自杀。', True, 8, True),
@@ -105,11 +106,64 @@ CH8_CASES = [
     ("ch8·干净句·放行", '　她把纸边对齐，抹了两遍。', False, 8, False),
 ]
 
+# ── ch9 章级用例（2026-11-29 立轨 · 主编交办书 D1／D2／D3／D7／D10）───────────────
+# 结构：(名称, 正文, 是否 B 线, 章号, 是否应当报错)
+# 「三十年前」的放行由两处判据合起来做：span_rules 的章级白名单（单切片放行一次）
+# ＋ ch9_rules 的计数（A 线整章 1 次／B 线 0 次）→ 这里按「有没有报错」断言。
+CH9_CASES = [
+    ("ch9·A线·「三十年前」一次·放行", '　那封信是三十年前写的。', False, 9, False),
+    ("ch9·A线·「三十年前」两次·拦", '　那是三十年前的案子。也是三十年前的。', False, 9, True),
+    ("ch9·B线·「三十年前」·拦", '　她记得三十年前的事。', True, 9, True),
+    ("ch9·A线·「快三十年」·拦（其它推算写法全章 0）", '　快三十年没人提起过。', False, 9, True),
+    ("ch9·A线·「二十九年」·拦", '　差着二十九年。', False, 9, True),
+    ("ch9·A线·林默·拦（D1）", '　林默站在门口。', False, 9, True),
+    ("ch9·B线·林默·拦（D1：B 线也不点名）", '　林默没有来。', True, 9, True),
+    ("ch9·B线·「自杀」·拦（D3）", '　报上写着少女自杀。', True, 9, True),
+    ("ch9·A线·「自杀」3 次·拦（A 线上限 2）", '　自杀。又是自杀。还是自杀。', False, 9, True),
+    ("ch9·A线·「病故」·拦（D3 不得写死因）", '　那一栏写着病故。', False, 9, True),
+    ("ch9·A线·「意外」·拦（D3）", '　都说是个意外。', False, 9, True),
+    ("ch9·B线·「白布」2 次·拦（D7 全章≤1）", '　白布。还是那块白布。', True, 9, True),
+    ("ch9·B线·「复仇」2 次·拦（D10 全章≤1）", '　他要复仇。复仇这两个字。', True, 9, True),
+    ("ch9·B线·「报仇」·拦（D10 0 次）", '　他说要报仇。', True, 9, True),
+    ("ch9·干净句·放行", '　她把纸边对齐，抹了两遍。', False, 9, False),
+]
+
+# ch9 **整章聚合**用例（跨切片累加）：逐场全绿拦不住「A1 一次＋A3 一次」
+# 结构：(名称, [(标签, 正文, 是否 B 线), ...], 是否应当报错)
+CH9_CHAPTER_CASES = [
+    ("ch9整章·A1＋A3 各 1 次「三十年前」→ 拦",
+     [("A1", "　那封信是三十年前写的。", False),
+      ("A3", "　又是三十年前的事。", False)], True),
+    ("ch9整章·A 线「自杀」1＋1＝2 次 → 放行（上限 2）",
+     [("A1", "　报上写着自杀。", False),
+      ("A3", "　「自杀」要划掉。", False)], False),
+    ("ch9整章·A 线「自杀」1＋2＝3 次 → 拦",
+     [("A1", "　报上写着自杀。", False),
+      ("A3", "　自杀。又是自杀。", False)], True),
+    ("ch9整章·「复仇」1＋1＝2 次 → 拦",
+     [("B1", "　他立誓要复仇。", True),
+      ("B3", "　复仇两个字。", True)], True),
+    ("ch9整章·「白布」1＋1＝2 次 → 拦",
+     [("B1", "　走廊里一块白布。", True),
+      ("B3", "　那块白布还在。", True)], True),
+    ("ch9整章·林默分散在两场 → 拦",
+     [("A2", "　林默站在门口。", False),
+      ("B2", "　林默没有来。", True)], True),
+]
+
 # 传错类型的用例（2026-11-24 加固）：逐场判据收**字符串**、整章判据收**场景列表**；
 # 传错必须**抛错**，不能静默返回「无错」（假绿家族：list.count(tuple) 恒为 0）。
 CH8_TYPE_CASES = [
     ("逐场判据收场景列表 → 必须抛错", "ch8_hits", [("A1", "　正文。", False)]),
     ("逐场判据收 None → 必须抛错", "ch8_hits", None),
+    ("整章判据收字符串 → 必须抛错", "chapter_hits", "　正文。"),
+    ("整章判据收三元组缺字段 → 必须抛错", "chapter_hits", [("A1", "　正文。")]),
+]
+
+# ch9 同款（2026-11-29）：传错类型必须抛错，不得静默返回「无错」（假绿家族）。
+CH9_TYPE_CASES = [
+    ("逐场判据收场景列表 → 必须抛错", "ch9_hits", [("A1", "　正文。", False)]),
+    ("逐场判据收 None → 必须抛错", "ch9_hits", None),
     ("整章判据收字符串 → 必须抛错", "chapter_hits", "　正文。"),
     ("整章判据收三元组缺字段 → 必须抛错", "chapter_hits", [("A1", "　正文。")]),
 ]
@@ -148,6 +202,11 @@ LINE_TOTAL_CASES = [
       ("B1", 1488), ("B2", 1434), ("B3", 1434)], "ch6", True),
     ("ch3 旧章口径 4,000/4,000/8,000", [("A1", 1300), ("A2", 1300), ("A3", 1400),
                                         ("B1", 1300), ("B2", 1300), ("B3", 1400)], "ch3", False),
+    # ch9（2026-11-29 立）：无此口径的 FLOORS，analyze() 会走「只报数不判闸」→ A 线 0 字也印 [OK]。
+    ("ch9 齐章·A 线不足 4,100", [("A1", 1367), ("A2", 1367), ("A3", 1300),
+                                  ("B1", 1434), ("B2", 1434), ("B3", 1434)], "ch9", True),
+    ("ch9 齐章·双线全过", [("A1", 1400), ("A2", 1400), ("A3", 1400),
+                           ("B1", 1440), ("B2", 1440), ("B3", 1440)], "ch9", False),
 ]
 
 # ── 交稿顺序用例（2026-11-20 补，G2 同族）────────────────────────────────────
@@ -226,10 +285,34 @@ def run_suite(verbose=True):
         check(name, got == expect_err, f"spans={spans} ch8={e8}")
 
     if verbose:
+        print("=== ch9 章级红线（D1／D2／D3／D7／D10）===")
+    for name, body, is_b, chap, expect_err in CH9_CASES:
+        spans = sr.span_mentions(body, chapter=chap, is_b=is_b)
+        e9, _w9 = ch9r.ch9_hits(body, is_b=is_b)
+        got = bool(spans) or bool(e9)
+        check(name, got == expect_err, f"spans={spans} ch9={e9}")
+
+    if verbose:
+        print("=== ch9 整章聚合（跨切片累加：逐场全绿拦不住跨场超限）===")
+    for name, scenes, expect_err in CH9_CHAPTER_CASES:
+        e9c, _w9c = ch9r.chapter_hits(scenes)
+        check(name, bool(e9c) == expect_err, f"errors={e9c}")
+
+    if verbose:
         print("=== ch8 判据的**参数类型**（传错必须抛错，不得静默放行）===")
     for name, fn, arg in CH8_TYPE_CASES:
         try:
             getattr(ch8r, fn)(arg)
+            raised = False
+        except TypeError:
+            raised = True
+        check(name, raised)
+
+    if verbose:
+        print("=== ch9 判据的**参数类型**（传错必须抛错）===")
+    for name, fn, arg in CH9_TYPE_CASES:
+        try:
+            getattr(ch9r, fn)(arg)
             raised = False
         except TypeError:
             raised = True
@@ -288,6 +371,7 @@ def prove_can_fail():
     original_floors = lr.FLOORS
     original_bands = lr.PER_SCENE
     original_ch8 = ch8r.ENABLED
+    original_ch9 = ch9r.ENABLED
     ok = True
     try:
         tr.THEME_PATTERNS = BROKEN_THEME
@@ -350,7 +434,17 @@ def prove_can_fail():
             ok = False
         else:
             print(f"  [OK  ] 用例会变红（如：{failed6[0]}）——证明 ch8 用例真在检验")
+        # ch9（2026-11-29 立轨）：章级红线换成「什么都不查」的坏判据 → 整套必须变红。
+        ch9r.ENABLED = ch9r.BROKEN_ENABLED
+        failed7 = run_suite(verbose=False)
+        print(f"  旧判据（ch9 不查）下失败用例数：{len(failed7)}")
+        if not failed7:
+            print("  [FAIL] 换成「ch9 不查」的坏判据后用例仍全绿 → ch9 用例是摆设！")
+            ok = False
+        else:
+            print(f"  [OK  ] 用例会变红（如：{failed7[0]}）——证明 ch9 用例真在检验")
     finally:
+        ch9r.ENABLED = original_ch9
         ch8r.ENABLED = original_ch8
         tr.THEME_PATTERNS = original_theme
         sr._SPAN_PATTERNS = original_span
