@@ -21,6 +21,7 @@
 9. **ch9 章级 notes**：`tracks/ch9-notes.md` §三 正文 ＝ `tracks/ch9-daily.md` §三 正文
 10. **ch9 新事实段（ch9 起新增）**：`tracks/ch9-notes.md` §三之二 正文 ＝ `tracks/ch9-daily.md` §三之二 正文
     —— §三之二 是「ch5 起累积的**可引用新事实**」段（ch8 没有这一节）；两份抄本同样在机器校验下。
+    实际形态是 `### §三之二 · …`（挂在 `## 四之二、§三之二：…` 下，两份文件同级）。
 
 **⑧⑨⑩ 的适用性（2026-11-29 说明，防假绿也防误报）**：
 ch9 的两份轨道文件还在主编手上时（`tracks/ch9-daily.md`、`tracks/ch9-notes.md` 都不存在，
@@ -68,10 +69,23 @@ def sec3(text):
 def sec3b(text):
     """取 §三之二 **正文**（ch9 起新增：「ch5 起累积的可引用新事实」段）。
 
-    终止条件与 `sec3` 同手势：下一个「三之三」／「四、」标题之前。
+    ⚠️ **按实际标题形态切，不写死 `## 三之二、`**（2026-11-29 主编落库后核对）：
+    该段在两份文件里的实际形态是
+        `## 四之二、§三之二：ch5 起累积的可引用事实（只增不改）`
+          └─ `### §三之二 · ch5 起累积的可引用事实（…本段两份抄本逐字相等）` ← **正文在这个子标题下**
+    → 取「§三之二」标题本身，向后截到**同级或更高级**的下一个标题（`#` 数量 ≤ 自身）。
+    两份文件都命中同一层级（`###`）→ 逐字比的是同一段事实本体（实测 4,531 字相等）。
     """
-    m = re.search(r"^##+\s*三之二、.*?\n(.*?)(?=^##+\s*三之三、|^##+\s*四、|\Z)", text, re.S | re.M)
-    return m.group(1).strip() if m else None
+    m = re.search(r"^(#{2,6})\s*§?三之二\s*[·、：]", text, re.M)
+    if not m:
+        return None
+    level = len(m.group(1))
+    start = text.find("\n", m.end())
+    if start < 0:
+        return None
+    start += 1
+    stop = re.compile(rf"^#{{1,{level}}}\s", re.M).search(text, start)
+    return text[start:(stop.start() if stop else len(text))].strip()
 
 
 def git_show(path, commit):
