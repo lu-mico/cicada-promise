@@ -41,9 +41,13 @@ esac
 REPO="${REPO:-/Users/lumico/.openclaw/workspace-yomi/projects/cicada-promise}"   # 副本测试可覆盖；不设＝真仓
 JOB="be2b1e10-33ef-47f4-bd25-026fef90fa86"
 # 切片表顺序（tracks/<章>-daily.md §二）：表序第一个尚不存在的切片 = 下一场
-# ch3–ch7 同序（交错）；某章要换序只在这里加分支，别在下面写 if。
+# ch3–ch9 同序（交错）；某章要换序只在这里加分支，别在下面写 if。
+# ✅ ch9 已核对（2026-11-29）：章号白名单已是 `ch[0-9]`，commit 期望串走下面的 default 分支
+#    `"$CHAPTER [AB][0-9] 切片"` → 「Yomi: ch9 A1 切片 — …」命中（实测）；
+#    阶段串 `"$CHAPTER (阶段[0-9]|v1\.0)|tracks\($CHAPTER\): …"` 同样是按章拼的。
+#    → **本脚本无需为 ch9 改判据**，只把 ch8／ch9 显式列进同序名单（读数不变）。
 case "$CHAPTER" in
-  ch6|ch7) DEFAULT_ORDER="A1 B1 A2 B2 A3 B3" ;;
+  ch6|ch7|ch8|ch9) DEFAULT_ORDER="A1 B1 A2 B2 A3 B3" ;;
   *)       DEFAULT_ORDER="A1 B1 A2 B2 A3 B3" ;;
 esac
 ORDER="${ORDER:-$DEFAULT_ORDER}"
