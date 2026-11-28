@@ -328,6 +328,7 @@ python3 tracks/check.py manuscripts/ch9-<切片号>.md
    ```
    退出码 0 = 全链绿；**⏳ 在 `tracks/ch9_body_checks.py` 落仓前（阶段 3），[4] 会主动报「本链不完整」并判红** —— 那不是作者写错。
 3. `git add` + `commit -m "Yomi: ch9 <切片号> 切片 — <一句话内容>"` + `git push origin main`。
+3b. 🔴 **切片与合成稿必须同笔提交**（2026-11-29 新立 · ch8 的血）：六场齐后合成 `manuscripts/ch9-sample.md` 时，**合成稿必须与触发它的切片同笔 commit**（compose 重生成后一起提交）→ 否则**交付态会变成陈旧副本**，而 `[3]`「compose 重合成逐字节一致」判红、**第 22 条门禁又只查切片、查不到交付态**（ch8 就是这样被抓住的：已提交的 `ch8-sample.md` 是 `36807c2` 重排之前的陈旧生成物，里头留着**两个「#### 四」**；切片侧早就是 一…十六）。
 4. 频道只回报 **commit hash ＋ 一句话内容**；**不手报字数**（字数只认 `tracks/check.py` 的实测与退出码 0）。
 
 ---
@@ -402,12 +403,28 @@ python3 tracks/check.py manuscripts/ch9-<切片号>.md
 |---|------|------|---------|------|
 | 六场切片 | 作者 | `manuscripts/ch9-A1.md` … `ch9-B3.md` | `python3 tracks/check.py manuscripts/ch9-<切片>.md` → exit 0 | ⏳ 待写 |
 | 合成稿 | 主编 | `manuscripts/ch9-sample.md` | `python3 tracks/compose.py --chapter ch9` → 逐字节一致（review_chain [3]） | ⏳ 待阶段 2 |
-| 章级红线 | 主编（G9） | `tracks/ch9_rules.py` | `gate_selftest.py --prove` → 变红 | ⏳ 子任务在做 |
-| 整章聚合 | 主编（G13） | `tracks/chapter_checks.py --chapter ch9` | `--selftest` 全过 · `--prove` 变红 | ⏳ 子任务在做 |
-| 事实源链 ⑧⑨⑩ | 主编（G14） | `tracks/verify_factsource.py` | 退出码 0 | ⏳ 子任务在做 |
+| 章级红线 | 主编（G9） | `tracks/ch9_rules.py` ＋ `check.py` 注册表 ＋ `line_rules` 四表 ＋ `span_rules` 白名单 | `gate_selftest.py --prove` → 变红 | ✅ **已落**（`af51902`／`3ed34d3`／`f2a71ff`／`398b339`／`b01ab43`） |
+| 整章聚合 | 主编（G13） | `tracks/chapter_checks.py --chapter ch9`（**参数化**，不复制一份） | `--selftest` 全过 · `--prove` 变红 | ✅ **已落**（`8c62dfa`；`ch8_chapter_checks.py` 改薄壳） |
+| 事实源链 ⑧⑨⑩ | 主编（G14） | `tracks/verify_factsource.py` | 退出码 0 | ✅ **已落**（`1348998`＋`c54f311`）；实测 ①–⑩ 全 True |
 | 正文段口径（阶段 3） | 主编 | `tracks/ch9_body_checks.py` | `--prove` 变红；**期望值实测后落** | ⏳ 阶段 3 |
 | 定稿 commit | 作者 | subject 含「ch9 v1.0」 | `CHAPTER=ch9 zsh tracks/review_chain.sh <sha>` → exit 0 | ⏳ 阶段 3 |
 | 认可记录 | 主编 | `tracks/ch9-v1.0-acceptance.md` | 复审链 exit 0 | ⏳ 阶段 3 |
+
+**回归证据（2026-11-29 · cwd ＝ 仓库根 · 合并后实测）**
+
+| 命令 | 结果 |
+|------|------|
+| `python3 tracks/verify_factsource.py` | ①–⑩ **全 True**，exit 0（①–⑦ 未动） |
+| `python3 tracks/gate_selftest.py` | 全部通过，exit 0 |
+| `python3 tracks/gate_selftest.py --prove` | 各坏判据块失败用例数 > 0（「ch9 不查」块 58 条）→ 变红达标 |
+| `python3 tracks/chapter_checks.py --chapter ch9 --selftest` | 15 条全 OK，exit 0；`--prove` → 失败 12 条 |
+| `bash tracks/ch6_review_chain.sh` | **EXITCODE=0** |
+| `bash tracks/ch7_review_chain.sh 802c090` | **EXITCODE=0**（sha 必带） |
+| `bash tracks/ch8_review_chain.sh e0d14a4` | **EXITCODE=0**（全链绿；定稿锚点已挪到交付态补交之后） |
+| `python3 tracks/compose.py --chapter ch9` | 不再报「未知章节」；零切片时打印「该场尚未交付，无法合成」，exit 0 |
+
+📌 **compose 的 ch9 分线名（主编定，2026-11-29）**：A 线＝**记录**（反转落在记录层面）、B 线＝**立誓**（葬仪与誓言同一场）→ 「三十年前」不进任何标题（D2）。
+📌 **ch8 的定稿锚点＝`e0d14a4`**（`ch8 v1.0：定稿标记（交付态补交后的新锚点）`）—— 旧的 `830f7cb` 落在交付态补交**之前**，拿它跑链 [3] 仍红。
 
 ---
 
