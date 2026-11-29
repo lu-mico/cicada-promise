@@ -14,7 +14,9 @@
      单场门禁全绿、整章却超限 → **跨场累加在 `chapter_hits()`**（ch8 同款教训）。
      单场放行的那一次由 `tracks/span_rules.py` 的章级白名单负责（否则合规稿被判红）。
   ③ **D3：只落一个纸面结论「自杀」不成立，不得写死因**
-     —— 「自杀」只允许 A 线（且只作「报上那一句」的被否定对象），**A 线整章 ≤ 2 次**；
+     —— 「自杀」只允许 A 线（且只作「报上那一句」的被否定对象），**整章 A 线 ≤ 4 次 · 单场 ≤ 2 次**
+     （2026-11-29 21:5x 主编放宽：ch9 自己的结构就要用到这个字三次以上 —— A2 的**更正**要否定它一次、
+     A3 的**结论**要引用它一次、A3 被划掉的那一行**目录行**上它还要再出现一次 → **上限 2 会罚合格稿**）；
      **B 线 0 次**；「病故／意外／他杀／被害／凶手／谋杀」与常见具体病名**全章 0 次**。
   ④ **D7：「白布」全章 ≤ 1 次**。
   ⑤ **D10：「复仇」全章 ≤ 1 次**（plan-v2 §5 ch9 那句原文）；「报仇／偿命」全章 0 次。
@@ -50,7 +52,15 @@ OTHER_SPAN_RE = re.compile(
 
 # ── D3：纸面结论只到「自杀不成立」，不得写死因 ───────────────────────────
 VERDICT_WORD = "自杀"
-VERDICT_A_MAX = 2
+# 次数口径（2026-11-29 21:5x 主编放宽 · tracks/ch9-daily.md §八之二 D3 附则）：
+#   **单场 ≤ 2 · 整章 A 线 ≤ 4**（原为整章 ≤ 2）。
+#   为什么放宽：ch9 自己的结构就要用到这个字三次以上 —— A2 的**更正**要否定它一次、
+#   A3 的**结论**要引用它一次、A3 被划掉的那一行**目录行**上它还要再出现一次
+#   → 上限 2 会**罚合格稿**（A1 已交，作者在写作说明里就写明「本场零次，留给 A2 的更正与 A3 的划掉」）。
+#   ⚠️ **放宽不等于随便用**：它只允许作**「报上那一句」的被否定对象**出现，
+#   不得作为对她的陈述 —— 这一层是**人工裁决**（机器判不了语义），见 tracks/ch9-daily.md §八之二 D3。
+VERDICT_SCENE_MAX = 2      # 单场上限
+VERDICT_A_MAX = 4          # 整章 A 线上限
 # 全章 0 次的定性词（不分线）
 FORBIDDEN_VERDICTS = ("病故", "意外", "他杀", "被害", "凶手", "谋杀")
 # 具体病名：**保守网，不完备**（见文件头「保守声明」）。宁可多拦，不放过明显写法。
@@ -116,8 +126,11 @@ def ch9_hits(body, is_b=True, title=None):
     if is_b:
         if v:
             errs.append(f"D3：B 线出现「{VERDICT_WORD}」×{v}（B 线 0 次）")
-    elif v > VERDICT_A_MAX:
-        errs.append(f"D3：A 线出现「{VERDICT_WORD}」×{v}（整章只允许 {VERDICT_A_MAX} 次）")
+    elif v > VERDICT_SCENE_MAX:
+        errs.append(
+            f"D3：A 线单场出现「{VERDICT_WORD}」×{v}"
+            f"（单场至多 {VERDICT_SCENE_MAX} 次；整章至多 {VERDICT_A_MAX} 次）"
+        )
     for w in FORBIDDEN_VERDICTS:
         if w in body:
             errs.append(f"D3：出现死因定性「{w}」（ch9 不得写死因，只落「不成立」一个结论）")
@@ -206,6 +219,11 @@ def chapter_hits(scenes):
             if is_b:
                 errs.append(f"D3：{label}（B 线）出现「{VERDICT_WORD}」×{v}（B 线 0 次）")
             else:
+                if v > VERDICT_SCENE_MAX:
+                    errs.append(
+                        f"D3：{label} 单场出现「{VERDICT_WORD}」×{v}"
+                        f"（单场至多 {VERDICT_SCENE_MAX} 次）"
+                    )
                 a_verdict += v
                 v_where.append(f"{label}×{v}")
         for w in FORBIDDEN_VERDICTS + DISEASE_NAMES:
@@ -239,7 +257,8 @@ def chapter_hits(scenes):
         )
     if a_verdict > VERDICT_A_MAX:
         errs.append(
-            f"D3：整章 A 线「{VERDICT_WORD}」×{a_verdict}（只允许 {VERDICT_A_MAX} 次）"
+            f"D3：整章 A 线「{VERDICT_WORD}」×{a_verdict}"
+            f"（整章至多 {VERDICT_A_MAX} 次 · 单场至多 {VERDICT_SCENE_MAX} 次）"
             f"→ 出现在 {'、'.join(v_where)}"
         )
     if fabric > FABRIC_MAX:
@@ -272,13 +291,15 @@ SELFTEST_CASES = [
     ("跨切片·「林默」各处一次 → 必须红（全章 0 次）",
      [("ch9-A2.md·A2", "　林默站在门口。", False),
       ("ch9-B2.md·B2", "　林默没有来。", True)], True),
-    ("跨切片·A 线「自杀」1＋1＝2 次 → 必须绿（上限 2）",
-     [("ch9-A1.md·A1", "　报上写着自杀。", False),
-      ("ch9-A3.md·A3", "　「自杀」两个字要划掉。", False)], False),
-    ("跨切片·A 线「自杀」3 次 → 必须红",
-     [("ch9-A1.md·A1", "　报上写着自杀。", False),
-      ("ch9-A2.md·A2", "　自杀两个字。", False),
-      ("ch9-A3.md·A3", "　又是自杀。", False)], True),
+    ("跨切片·A 线「自杀」2＋2＝4 次 → 必须绿（整章 ≤4 · 单场 ≤2）",
+     [("ch9-A2.md·A2", "　报上写着自杀。　自杀两个字。", False),
+      ("ch9-A3.md·A3", "　「自杀」两个字要划掉。　自杀不成立。", False)], False),
+    ("单场 3 次「自杀」→ 必须红（单场 ≤2）",
+     [("ch9-A3.md·A3", "　自杀。　又是自杀。　自杀两个字。", False)], True),
+    ("跨切片·A 线「自杀」6 次 → 必须红（整章 ≤4）",
+     [("ch9-A1.md·A1", "　报上写着自杀。　自杀两个字。", False),
+      ("ch9-A2.md·A2", "　自杀。　又是自杀。", False),
+      ("ch9-A3.md·A3", "　自杀。　又是自杀。", False)], True),
     ("B 线 1 次「自杀」→ 必须红",
      [("ch9-B1.md·B1", "　报上写着少女自杀。", True)], True),
     ("出现「病故」→ 必须红（不得写死因）",
