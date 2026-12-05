@@ -30,6 +30,7 @@ import span_rules as sr  # noqa: E402  —— 年数跨度门禁（rule 4：只�
 import bline_rules as br  # noqa: E402
 import ch8_rules as ch8r  # noqa: E402  —— ch8 章级红线（2026-11-24 立轨）
 import ch9_rules as ch9r  # noqa: E402  —— ch9 章级红线（2026-11-29 立轨）
+import ch10_rules as ch10r  # noqa: E402  —— ch10 章级红线（2026-12-05 立轨）
 
 HANZI = re.compile(r"[\u4e00-\u9fff]")
 YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
@@ -52,6 +53,7 @@ B_WARN = ["照片", "相机", "电视", "冰箱", "空调"]
 CHAPTER_RULES = {
     "ch8": ch8r,
     "ch9": ch9r,
+    "ch10": ch10r,
 }
 
 

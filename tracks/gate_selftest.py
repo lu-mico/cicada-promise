@@ -32,6 +32,7 @@ import bline_rules as br  # noqa: E402
 import line_rules as lr  # noqa: E402
 import ch8_rules as ch8r  # noqa: E402  —— ch8 章级红线（2026-11-24 立轨）
 import ch9_rules as ch9r  # noqa: E402  —— ch9 章级红线（2026-11-29 立轨）
+import ch10_rules as ch10r  # noqa: E402  —— ch10 章级红线（2026-12-05 立轨）
 
 # ── 主题句用例（negative case：喂必然违规的句子，断言「必须命中」）───────────
 # 前 6 条＝已交付写法回归；后 12 条＝**攻击用**（最容易漏的写法）。
@@ -152,6 +153,73 @@ CH9_CHAPTER_CASES = [
       ("B2", "　林默没有来。", True)], True),
 ]
 
+# ── ch10 章级用例（2026-12-05 立轨 · 主编裁决 D1–D12）──────────────────────
+# 结构：(名称, 正文, 是否 B 线, 章号, 是否应当报错)
+# 「三十年前」在 ch10 **没有** span_rules 白名单（D2）→ span 与 ch10_rules 都会拦；
+# 这里按「有没有报错」断言，同时覆盖 ch10 自己的「三十」锁 0。
+CH10_CASES = [
+    ("ch10·A线·「三十年前」·拦（D2 全章 0）", '　那封信是三十年前写的。', False, 10, True),
+    ("ch10·A线·「三十多岁」·拦（「三十」也锁 0）", '　一个三十多岁的男人。', False, 10, True),
+    ("ch10·B线·「三十」·拦（D2）", '　她记得三十年前的事。', True, 10, True),
+    ("ch10·A线·「复仇」1 次·放行（A ≤1）", '　他在纸上写下复仇两个字。', False, 10, False),
+    ("ch10·A线·「复仇」2 次·拦", '　像是复仇。复仇两个字。', False, 10, True),
+    ("ch10·B线·「复仇」1 次·拦（B 线 0）", '　他说过复仇。', True, 10, True),
+    ("ch10·A线·「报仇」·拦（同义 0）", '　他要报仇。', False, 10, True),
+    ("ch10·A线·「情杀，不成立」·拦（A3 换句法）", '　情杀，不成立。', False, 10, True),
+    ("ch10·A线·「不是情杀」·放行（允许方向①）", '　不是情杀。', False, 10, False),
+    ("ch10·B线·「机械」1 次·放行（B ≤1）", '　她听见有人说起机械。', True, 10, False),
+    ("ch10·B线·「机械」2 次·拦（B ≤1）", '　机械。还是机械。', True, 10, True),
+    ("ch10·A线·「机械」1 次·放行（只查 B 线）", '　机械。', False, 10, False),
+    ("ch10·B线·「机关」·拦（D6 ch11 地盘）", '　像个机关。', True, 10, True),
+    ("ch10·B线·「十七年」·拦（D7）", '　十七年。', True, 10, True),
+    ("ch10·A线·「胸针」·拦（ch15 才署名）", '　桌上放着一枚胸针。', False, 10, True),
+    ("ch10·B线·「鲜花」·拦（D12 ch12 线索）", '　墓前有鲜花。', True, 10, True),
+    ("ch10·A线·「病故」·拦（plan:76 不得写死因）", '　那一栏写着病故。', False, 10, True),
+    ("ch10·B线·「1996」·拦（plan:57 年份 0）", '　1996 年的冬天。', True, 10, True),
+    ("ch10·B线·「一九九六年」·拦（汉字年份 0）", '　一九九六年的冬天。', True, 10, True),
+    ("ch10·A线·「1996 年」·放行（年份只锁 B 线）", '　1996 年那一卷县报。', False, 10, False),
+    ("ch10·B线·「多少岁」·拦（岁数变化 0）", '　她不知道他多少岁了。', True, 10, True),
+    ("ch10·B线·「她懂了」·拦（D11 认知 0）", '　她懂了。', True, 10, True),
+    ("ch10·B线·「她伸手」·拦（D11 干预 0）", '　她伸手去够。', True, 10, True),
+    ("ch10·A线·「永远」·拦（誓言语汇全章 0）", '　永远。', False, 10, True),
+    ("ch10·B线·「白布」·拦（D10 全章 0）", '　走廊里一块白布。', True, 10, True),
+    ("ch10·B线·誓言原句·拦（D10 0 次）", '　「我会为你复仇。」', True, 10, True),
+    ("ch10·B线·「他说过的那一句」1 次·放行（≤1）", '　他说过的那一句还在。', True, 10, False),
+    ("ch10·B线·「手机」·拦（现代物 0）", '　桌上有一部手机。', True, 10, True),
+    ("ch10·干净句·放行", '　灯亮着，窗上有一层灰。', True, 10, False),
+]
+
+# ch10 **整章聚合**用例（跨切片累加）
+# 结构：(名称, [(标签, 正文, 是否 B 线), ...], 是否应当报错)
+CH10_CHAPTER_CASES = [
+    ("ch10整章·A1＋A3 各 1 次「复仇」→ 拦（A ≤1）",
+     [("A1", "　像是复仇。", False),
+      ("A3", "　复仇两个字。", False)], True),
+    ("ch10整章·A 线「复仇」仅 1 次 → 放行",
+     [("A1", "　像是复仇。", False),
+      ("A3", "　不是情杀。", False)], False),
+    ("ch10整章·B 线「复仇」分散两场 → 拦（B 0）",
+     [("B1", "　他说过复仇。", True),
+      ("B3", "　复仇。", True)], True),
+    ("ch10整章·B 线「机械」1＋1＝2 次 → 拦（B ≤1）",
+     [("B1", "　机械。", True),
+      ("B2", "　机械。", True)], True),
+    ("ch10整章·B 线「化学」单场 2 次 → 拦（B ≤1）",
+     [("B2", "　化学。又是化学。", True)], True),
+    ("ch10整章·林默分散在两场 → 拦（全章 0）",
+     [("A2", "　林默站在门口。", False),
+      ("B2", "　林默没有来。", True)], True),
+    ("ch10整章·指代句 1＋1＝2 次 → 拦（B ≤1）",
+     [("B1", "　他说过的那一句。", True),
+      ("B3", "　他说过的那一句。", True)], True),
+    ("ch10整章·「三十」1＋1 次 → 拦（全章 0）",
+     [("A1", "　三十。", False),
+      ("A3", "　三十。", False)], True),
+    ("ch10整章·干净章 → 放行",
+     [("A1", "　她把纸边对齐，抹了两遍。", False),
+      ("B1", "　灯亮着，窗上有一层灰。", True)], False),
+]
+
 # 传错类型的用例（2026-11-24 加固）：逐场判据收**字符串**、整章判据收**场景列表**；
 # 传错必须**抛错**，不能静默返回「无错」（假绿家族：list.count(tuple) 恒为 0）。
 CH8_TYPE_CASES = [
@@ -169,6 +237,14 @@ CH9_TYPE_CASES = [
     ("整章判据收三元组缺字段 → 必须抛错", "chapter_hits", [("A1", "　正文。")]),
 ]
 
+
+# ch10 同款（2026-12-05）：传错类型必须抛错，不得静默返回「无错」（假绿家族）。
+CH10_TYPE_CASES = [
+    ("逐场判据收场景列表 → 必须抛错", "ch10_hits", [("A1", "　正文。", False)]),
+    ("逐场判据收 None → 必须抛错", "ch10_hits", None),
+    ("整章判据收字符串 → 必须抛错", "chapter_hits", "　正文。"),
+    ("整章判据收三元组缺字段 → 必须抛错", "chapter_hits", [("A1", "　正文。")]),
+]
 
 # ── B 线红线用例（ch4 起：署名语汇 / 首字母 L / 禁用称谓）────────────────────
 # 结构：(名称, 正文, 是否应当命中, 章号, 是否 B 线)
@@ -208,6 +284,11 @@ LINE_TOTAL_CASES = [
                                   ("B1", 1434), ("B2", 1434), ("B3", 1434)], "ch9", True),
     ("ch9 齐章·双线全过", [("A1", 1400), ("A2", 1400), ("A3", 1400),
                            ("B1", 1440), ("B2", 1440), ("B3", 1440)], "ch9", False),
+    # ch10（2026-12-05 立）：无 FLOORS 时 analyze() 会走「只报数不判闸」→ A 线 0 字也印 [OK]。
+    ("ch10 齐章·A 线不足 4,100", [("A1", 1367), ("B1", 1434), ("A2", 1367),
+                                   ("B2", 1434), ("A3", 1300), ("B3", 1434)], "ch10", True),
+    ("ch10 齐章·双线全过", [("A1", 1400), ("B1", 1440), ("A2", 1400),
+                            ("B2", 1440), ("A3", 1400), ("B3", 1440)], "ch10", False),
 ]
 
 # ── 交稿顺序用例（2026-11-20 补，G2 同族）────────────────────────────────────
@@ -220,6 +301,7 @@ ORDER_CASES = [
     ("按序·A1 B1 A2", [("A1", 1500), ("B1", 1500), ("A2", 1500)], "ch7", False),
     ("齐章·六场齐", [("A1", 1500), ("A2", 1500), ("A3", 1500),
                      ("B1", 1500), ("B2", 1500), ("B3", 1500)], "ch7", False),
+    ("ch10 跳场·只有 B 线（A 线 0 字）", [("B1", 1500), ("B2", 1500), ("B3", 1500)], "ch10", True),
 ]
 
 
@@ -300,6 +382,20 @@ def run_suite(verbose=True):
         check(name, bool(e9c) == expect_err, f"errors={e9c}")
 
     if verbose:
+        print("=== ch10 章级红线（D1／D2／D3／D5／D6／D7／D10／D11／D12）===")
+    for name, body, is_b, chap, expect_err in CH10_CASES:
+        spans = sr.span_mentions(body, chapter=chap, is_b=is_b)
+        e10, _w10 = ch10r.ch10_hits(body, is_b=is_b)
+        got = bool(spans) or bool(e10)
+        check(name, got == expect_err, f"spans={spans} ch10={e10}")
+
+    if verbose:
+        print("=== ch10 整章聚合（跨切片累加：逐场全绿拦不住跨场超限）===")
+    for name, scenes, expect_err in CH10_CHAPTER_CASES:
+        e10c, _w10c = ch10r.chapter_hits(scenes)
+        check(name, bool(e10c) == expect_err, f"errors={e10c}")
+
+    if verbose:
         print("=== ch8 判据的**参数类型**（传错必须抛错，不得静默放行）===")
     for name, fn, arg in CH8_TYPE_CASES:
         try:
@@ -314,6 +410,16 @@ def run_suite(verbose=True):
     for name, fn, arg in CH9_TYPE_CASES:
         try:
             getattr(ch9r, fn)(arg)
+            raised = False
+        except TypeError:
+            raised = True
+        check(name, raised)
+
+    if verbose:
+        print("=== ch10 判据的**参数类型**（传错必须抛错）===")
+    for name, fn, arg in CH10_TYPE_CASES:
+        try:
+            getattr(ch10r, fn)(arg)
             raised = False
         except TypeError:
             raised = True
@@ -373,6 +479,7 @@ def prove_can_fail():
     original_bands = lr.PER_SCENE
     original_ch8 = ch8r.ENABLED
     original_ch9 = ch9r.ENABLED
+    original_ch10 = ch10r.ENABLED
     ok = True
     try:
         tr.THEME_PATTERNS = BROKEN_THEME
@@ -444,7 +551,17 @@ def prove_can_fail():
             ok = False
         else:
             print(f"  [OK  ] 用例会变红（如：{failed7[0]}）——证明 ch9 用例真在检验")
+        # ch10（2026-12-05 立轨）：章级红线换成「什么都不查」的坏判据 → 整套必须变红。
+        ch10r.ENABLED = ch10r.BROKEN_ENABLED
+        failed8 = run_suite(verbose=False)
+        print(f"  旧判据（ch10 不查）下失败用例数：{len(failed8)}")
+        if not failed8:
+            print("  [FAIL] 换成「ch10 不查」的坏判据后用例仍全绿 → ch10 用例是摆设！")
+            ok = False
+        else:
+            print(f"  [OK  ] 用例会变红（如：{failed8[0]}）——证明 ch10 用例真在检验")
     finally:
+        ch10r.ENABLED = original_ch10
         ch9r.ENABLED = original_ch9
         ch8r.ENABLED = original_ch8
         tr.THEME_PATTERNS = original_theme

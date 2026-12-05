@@ -8,7 +8,7 @@
 → **跨场必须累加后判**（`<章>_rules.chapter_hits()`）。
 
 **规则由各章的 rules 模块提供**（不在本文件里写死任何一章的期望值）：
-    ch8 → tracks/ch8_rules.py ；ch9 → tracks/ch9_rules.py
+    ch8 → tracks/ch8_rules.py ；ch9 → tracks/ch9_rules.py ；ch10 → tracks/ch10_rules.py
 每个 rules 模块须提供：`chapter_hits`、`scene_hits`、`ENABLED`、`BROKEN_ENABLED`、
 `SELFTEST_CASES`、`CHAPTER_CHECK_SUMMARY`（以及可选的 `ALLOWED_PHRASE`／`ALLOWED_A_MAX`）。
 **加一章**＝加一个 rules 模块 ＋ 在 `RULES` 里登记一行，**不改本文件**。
@@ -34,12 +34,14 @@ sys.path.insert(0, str(ROOT / "tracks"))
 import check as ck  # noqa: E402  —— 正文段口径复用（不另起炉灶）
 import ch8_rules as ch8r  # noqa: E402
 import ch9_rules as ch9r  # noqa: E402
+import ch10_rules as ch10r  # noqa: E402
 
 # 章级规则注册表：加一章＝加一行；**别的章照旧跳过**（不会因为表里没有就静默变绿——
 # 本脚本对未登记的章**非零退出**，由 `tracks/review_chain.sh` 的 [2b] 判红）。
 RULES = {
     "ch8": ch8r,
     "ch9": ch9r,
+    "ch10": ch10r,
 }
 
 SUPPORTED = tuple(RULES)
