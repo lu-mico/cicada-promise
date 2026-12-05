@@ -130,7 +130,7 @@ def main():
                 print(f"  [WARN] {label} {total:,} → 低于下沿 {lo - total:,} 字")
             else:
                 print(f"  [OK  ] {label} {total:,} → 落在带内")
-        print("  📌 带子口径（① 8,400/章不动带子 ② 改 §8 带子）**待 owner（Luminary）拍板**；")
+        print("  📌 带子口径**已于 2026-12-05 由 owner 拍板（选项②：§8 带子改成 13–17 万 · 见 outline/plan-v2.md §8）**；")
         print("     本脚本只报事实，不改 plan-v2。")
         if strict and floor_total > hi:
             print("\n[FAIL] 地板投影超 plan-v2 §8 上沿（--strict）")
