@@ -80,6 +80,7 @@
 | 合成稿 | `manuscripts/ch8-sample.md` 已入库：六场，序 **A1 B1 A2 B2 A3 B3**，**末节 B3**（第 21 条判据核过） |
 | 去 AI 味处置报告 | `tracks/ch8-deslop-report.md` 已入库：全章 **blocking 0** → **阶段 2 无需改写正文**（沿 ch6／ch7 同一处置） |
 | notes 台账 | `tracks/ch8-notes.md`（§三 ＝ `tracks/ch8-daily.md` §三 逐字，第 ⑦ 条 True）；**notes 不写自指计数**（ch7 教训） |
+| ✅ **notes 台账已回填（2026-12-06 07:0x）** | `tracks/ch8-notes.md` 的「待回填」**已清零**（原 10 行／11 处）→ ① **§一 字数栏**：A **4,279**／B **4,658**／全章 **8,937**（余 179／358／537）＋ 新增「本章实测」一行（check.py · 定稿 `830f7cb`）② **§五 十行状态栏**：**先定口径再回填** —— 状态栏写**本章**的状态、不是该线的最终归宿 → 四档 **✅ 已结 · ⏳ 受约束 · 🚫 禁项 · ⬜ 留待后续章**（与 ch9-notes 同一套词表；词表写在 §五 表头）③ **合成稿 `manuscripts/ch8-sample.md` 与触发它的改动同笔提交**（18,500 字符，**六场正文一字未动**，diff 全在「写作说明（评审参考）」段）④ 复审链 `CHAPTER=ch8 zsh tracks/review_chain.sh 830f7cb` 复跑 **EXITCODE=0**（提交前 [3] 步因交付态未提交而判红 ＝ **真信号**，提交后转绿）· **旧章回归 ch6／ch7／ch9 三条链 EXITCODE 全 0** |
 | 重合成一致性 | `compose.py --chapter ch8` 重跑 → 与入库稿逐字节一致（无 diff） |
 
 ## 五、留给 owner 的一件（不阻塞本章）
