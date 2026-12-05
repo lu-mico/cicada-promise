@@ -12,7 +12,16 @@
     正文汉字（U+4E00–U+9FFF）＝ `check.py` 的正文段切法（切片/分线标题行 → 「## 写作说明」前）。
     ch1–ch5 取已定稿合成稿 `manuscripts/ch<N>-sample.md`；
     ch6 取 `manuscripts/ch6-sample.md`（合成后）；未合成时退回**六场切片正文合计**并标注。
-    未来章（ch7–ch20）按**地板** 8,400/章（`line_rules.FLOORS['ch6']['total']`）。
+    未来章（未交付章）按**地板** 8,400/章（`line_rules.FLOORS['ch6']['total']`）。
+
+🔴 **「已交付 / 已认可」不再写死章号**（2026-12-05 修 · owner 问「全书进度多少了」时发现）：
+    旧口径把 `i <= 6` 写成「已定稿」→ **ch7／ch8／ch9 明明已认可，却被标成「未来章，按地板推算」**，
+    「已定稿章合计」只算 6 章 44,036 → **报给 owner 的进度少算了三章 26,054 字**（地板投影也因此偏低 854）。
+    现口径（**按数据，不按章号**）：
+      · **已交付章** ＝ 已入库**合成稿** `manuscripts/ch<N>-sample.md`（只有切片、未合成的 → 不算交付，仍按地板算）；
+      · **已认可章** ＝ 另有 `tracks/ch<N>-v1.0-acceptance.md`（认可记录）→ 行尾标「（已认可）」；
+      · 其余章＝未来章，按地板 8,400/章。
+    → 以后章节定稿/认可后**不用再改脚本**，它自己会跟上。
 
 带子（上下沿）**从 `outline/plan-v2.md` §8 现场解析**，不写死 → owner 改带子后脚本自动跟随：
     「20 章 × 6–8 千字 ≈ 13–16 万字」 → 130,000–160,000。
@@ -47,16 +56,21 @@ def body_hanzi(path):
 
 
 def measure_chapter(chapter):
-    """实测一章的字数。返回 (字数, 来源说明) 或 None（该章尚无稿）。"""
+    """实测一章的字数。返回 (字数, 来源说明, 是否已合成入库) 或 None（该章尚无稿）。"""
     n = chapter[2:]
     sample = ROOT / "manuscripts" / f"{chapter}-sample.md"
     if sample.exists():
-        return body_hanzi(sample), f"{sample.name}（合成稿）"
+        return body_hanzi(sample), f"{sample.name}（合成稿）", True
     slices = sorted((ROOT / "manuscripts").glob(f"{chapter}-*.md"))
     if slices:
         total = sum(body_hanzi(p) for p in slices)
-        return total, "＋".join(p.name.replace(".md", "") for p in slices) + "（切片合计，尚未合成）"
+        return total, "＋".join(p.name.replace(".md", "") for p in slices) + "（切片合计，尚未合成）", False
     return None
+
+
+def acceptance_exists(chapter):
+    """该章有没有认可记录（`tracks/ch<N>-v1.0-acceptance.md`）→ 「已认可」而非仅「已交付」。"""
+    return (ROOT / "tracks" / f"{chapter}-v1.0-acceptance.md").exists()
 
 
 def parse_band():
@@ -79,20 +93,25 @@ def main():
         chapter = f"ch{i}"
         got = measure_chapter(chapter)
         if got is None:
-            if i <= 6:
-                print(f"  · {chapter}  —— 无稿")
             continue
-        value, src = got
+        value, src, composed = got
         measured[chapter] = value
-        tag = "" if i <= 6 else "（未来章，按地板推算）"
+        if composed:
+            tag = "（已认可）" if acceptance_exists(chapter) else "（已交付·无认可记录）"
+        else:
+            tag = "（未合成 → 不算交付，按地板算）"
         print(f"  · {chapter}  {value:>7,}  {src}{tag}")
 
-    done = {k: v for k, v in measured.items() if int(k[2:]) <= 6}
+    # 🔴 「已交付」＝ 已入库**合成稿**（有切片但未合成的不算交付 → 仍按地板算）
+    done = {k: v for k, v in measured.items() if (ROOT / "manuscripts" / f"{k}-sample.md").exists()}
+    accepted = [k for k in done if acceptance_exists(k)]
     subtotal = sum(done.values())
     rest = TOTAL_CHAPTERS - len(done)
     floor_total = subtotal + rest * floor
 
-    print(f"\n  已定稿章合计（ch1–ch{len(done)}）  {subtotal:,}")
+    chs = sorted(done, key=lambda k: int(k[2:]))
+    span = f"{chs[0]}–{chs[-1]}" if chs else "—"
+    print(f"\n  已交付章合计（{span} · {len(done)} 章；其中已认可 {len(accepted)} 章）  {subtotal:,}")
     print(f"  未来 {rest} 章 × 地板 {floor:,}       {rest * floor:,}")
     print(f"  ▸ 地板投影（最低口径）             {floor_total:,}")
 

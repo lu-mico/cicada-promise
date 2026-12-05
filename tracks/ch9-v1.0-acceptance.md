@@ -51,7 +51,7 @@ cd ~/.openclaw/workspace/projects/cicada-promise-yomi \
 | `ch9_body_checks.py --prove` | 全部判据都能失败（**端到端打真文件**：真切片文件名 · 真 `## 写作说明` 结构 · 跨切片累加）· 零切片误判红 | ✅ 判据能失败 |
 | [3] `compose.py ch9` 重合成 | **逐字节一致**（23,411 字符）→ `manuscripts/ch9-sample.md` 无 diff | ✅ |
 | [5] `ch5_frozen_check.py` | ch5 **一字未改**（diff 空 · log 空 · 工作树干净） | ✅ |
-| `projection.py`（advisory） | 地板投影 **161,636**（超 plan-v2 §8 上沿 1,636）／节奏投影 **171,429.0**（超 11,429.0）→ **带子口径待 owner 拍板**（§五） | ℹ️ advisory |
+| `projection.py`（advisory） | 地板投影 **162,490**（超 plan-v2 §8 上沿 2,490）／节奏投影 **170,184.5**（超 10,184.5）→ **带子口径待 owner 拍板**（§五）<br>⚠️ **2026-12-05 修正**：本行的旧读数（地板 161,636／节奏 171,429.0）来自**旧口径**（`projection.py` 把「已定稿」写死成 `i <= 6` → ch7／ch8／ch9 明明已认可，却被当「未来章按地板算」）→ **已改成按数据判定**（有合成稿＝已交付；有 `tracks/ch<N>-v1.0-acceptance.md`＝已认可）→ 现在 **已交付 9 章（ch1–ch9）70,090 字，其中已认可 6 章** | ℹ️ advisory |
 
 📌 **本仓只有一个物理工作树**（2026-12-05 实测）：`~/.openclaw/workspace/projects/cicada-promise-yomi` 是指向 `~/.openclaw/workspace-yomi/projects/cicada-promise` 的**符号链接** → `compose.py` 的 `ROOT`（`Path(__file__).resolve().parent.parent`）会 resolve 到真路径 → **[3] 步的 compose 与 diff 检查落在同一棵树，不是副本对副本**（这条要写清，否则下一个人会以为 [3] 验的是另一份稿）。要隔离复验请 `git worktree add /tmp/<name> HEAD` 起独立树。
 
@@ -110,7 +110,7 @@ cd ~/.openclaw/workspace/projects/cicada-promise-yomi \
 📌 **O2（plan-v2 §5 ch8 那格）**：补注「葬仪见白布 → ch9」。
 📌 **O3（ch9 是否允许「林默」三字出现）**：**本章的实现＝誓言在、名字不在**（D1／D6）→ **代价是 plan `:76` 那格的「林默」二字不在正文出现** → **请确认这个口径**（若允许 → 第三层欺骗在 ch9 就被确认，本章须改写）。
 📌 **O4（ch9 是否给死因的肯定式）**：**本章的实现＝记录反转（「自杀」不成立）＋ 死因留白** → **请确认**（给肯定式会改写 ch10–ch15 的推理压力）。
-📌 **O5（体量带子）**：`plan-v2` §8「13–16 万」 vs 实测投影 —— **地板 161,636／节奏 171,429.0**（`tracks/projection.py` 实测，ch9 实际字数已计入）→ ① 维持 8,400/章不动带子（投影继续超）② 把 §8 带子改成 **13–17 万**。**已第 4 次提请，不催。**
+📌 **O5（体量带子）**：`plan-v2` §8「13–16 万」 vs 实测投影 —— **地板 162,490／节奏 170,184.5**（`tracks/projection.py` 实测，**已交付 9 章 ch1–ch9 ＝ 70,090 字**；旧读数 161,636／171,429.0 是「ch1–ch6」旧口径下的数）→ ① 维持 8,400/章不动带子（投影继续超）② 把 §8 带子改成 **13–17 万**。**已第 4 次提请，不催。**
 
 ## 六、下一章（主编的活）
 
