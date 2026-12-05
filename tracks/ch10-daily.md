@@ -376,7 +376,7 @@
 | **G9-c** | `tracks/line_rules.py` 四表 | FLOORS 4100／4300／8400 · ROSTERS／DELIVERY `A1 B1 A2 B2 A3 B3` · PER_SCENE A(1367,1600)／B(1434,1600) | ✅ 数值与 ch9 相同 |
 | **G9-d** | `tracks/span_rules.py` 章级白名单 | **不加**（D2：「三十年前」全章 0） | — |
 | **G11** | 复审链 `tracks/review_chain.sh` | **已按章参数化** → `CHAPTER=ch10` 直接跑；`ch10_body_checks.py` 未落前 [4] 会**主动判红**（预期） | ✅ 不用改 |
-| **G12-a** | `tracks/compose.py` | 加 `HEAD_CH10` ＋ `CHAPTERS["ch10"]`（交错 · interleaved · 分线名**新起**（不得沿用 ch9 的「记录／立誓」；且按 D7 不得用「十七年」）） | ⚠️ 结构可抄，内容不可抄 |
+| **G12-a** | `tracks/compose.py` | 加 `HEAD_CH10` ＋ `CHAPTERS["ch10"]`（交错 · interleaved · **分线名＝「排除」（A 线）／「灯下」（B 线）** —— **不得沿用 ch9 的「记录／立誓」**；按 D7 **不得用「十七年」**） | ⚠️ 结构可抄，内容不可抄 |
 | **G12-b** | `tracks/verify_daily_slice.sh` | 泛型已可用（走 `*` 分支）；可选把 ch10 加进显式名单 | ✅ |
 | **G13** | `tracks/chapter_checks.py` 注册 | 加 `import ch10_rules` ＋ `RULES["ch10"]` | ✅ 一行 |
 | **G13-b** | `tracks/gate_selftest.py` | 加 ch10 用例（逐场＋整章＋线级），`--prove` 必须变红 | ⚠️ 形态可抄，期望值全换 |
