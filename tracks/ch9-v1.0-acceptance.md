@@ -61,6 +61,9 @@ cd ~/.openclaw/workspace/projects/cicada-promise-yomi \
 📌 **在定稿 commit 上再验一次交付态**（2026-12-05 · 防 ch8 那类事故：**标记 commit 早于交付态补交 → [3] compose 逐字节一致判红**）→ `git worktree add /tmp/ch9_919b 919b2dc` → 树里 `compose.py ch9` 写出 23,411 字符 → `git status --porcelain` **空** · 与入库稿 **md5 一致**（`6523a36492b45c1771f349163a08e47a`）→ **定稿锚点 `919b2dc` 落在「已认可的交付态」那棵树上**（合成稿 `1cc39b7` · 去 AI 味报告 `ef34ec9` 都在它之前）✓ · 验完 worktree 已删。
 🔴 **裸 grep 会骗人（复验口径的坑）**：写作说明元信息表里**也写着**「林默」「白布」「三十年前」→ **裸 grep 得 9／4／5，正文段真值是 0／1／1** → **复验只认 `tracks/ch9_body_checks.py` 的正文段读数，不认裸 grep**（机器门禁与人工核对都按正文段口径）。
 🔴 **造副本前先验 inode**：`cp -R` 会**复制符号链接本身** → 「副本」可能还是真仓 → compose 会直接落在已入库的合成稿上（等于没验）→ **造副本后先比 inode／realpath**，确认不同再跑。
+🔴 **怎么查「是不是符号链接」（复审方 R68 · 检测法照抄）**：**用 `ls -ld <路径>` ／ `realpath <路径>` ／ `os.stat().st_ino` 两边比对** —— ⚠️ **不能用 `find . -maxdepth 2 -type l`**：find 的起点已经是 resolve 后的物理目录 → **看不见入口那层 symlink**（它不是「没 symlink」，是**看不见**）。
+🔴 **真隔离怎么做**：`git worktree add /tmp/<name> <sha>` → 在 worktree 里跑 compose **写 worktree 自己**（`tracks/compose.py` 在索引里是 **100644 普通文件**，不是 120000 symlink → worktree 隔离对它有效）→ **diff 干净才是隔离证据**。
+⚠️ **清理 worktree 前先 `git worktree list`**：看清楚了谁的名字在里面再删 —— **`git worktree prune` 是全局的**（复审方一次清理把作者侧的登记也一并回收了；目录已不存在属正常清理，但**规矩要立**）。
 
 ## 二、D1–D12 逐条人工核对（六场正文，**主编逐场看过**）
 
