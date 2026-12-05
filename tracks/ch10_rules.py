@@ -25,7 +25,7 @@
          老了……）0；B 线认知词（她懂了／她明白／她听懂了／她认出了／她知道了）0；
          B 线干预动作（她伸手／她推／她喊／她拦住）0（D11）。
   ⑪ bline_rules `:23`  誓言语汇（永远／永不／一辈子／到死）全章 0
-         ＋ D10 誓言原句「我会为你复仇」全章 0；「他说过的那一句」指代式 **B 线 ≤1**。
+         ＋ D10 誓言原句「我会为你复仇」全章 0；指代式提及（「他说过的那一句」**句式族**）**B 线 ≤1**。
   ⑫ D10 「白布」全章 0（ch9 已用尽）。
   ⑬ plan `:57`  B 线现代物（手机／网络／品牌）0 —— **复用 `tracks/check.py` 的
          `B_FORBIDDEN`**（惰性 import，避免与 check.py 的注册表形成循环）。
@@ -123,8 +123,17 @@ WHITE_CLOTH = "白布"
 WHITE_CLOTH_MAX = 0
 OATH_SENTENCE = "我会为你复仇"
 OATH_SENTENCE_MAX = 0
-REFERENCE_PHRASE = "他说过的那一句"
+# ⚠️ **指代式按「句式族」数，不按一个字面串**（2026-12-05 主编裁 · 工具侧提出后当场改）：
+#    只认「他说过的那一句」→ 写成「他说过的那句话」「他讲过的那一句」就绕过去
+#    → **额度会漏 ＝ 假绿**。→ 正则覆盖一族变体（说／讲／提 ＋ 过 ＋ 的 ＋ 那 ＋ 一 ＋ 句）。
+#    ⚠️ **不扩到「说了一句」「那件事」**：那不是「那句（誓言）」的指代 → 扩了会罚合格稿。
+REFERENCE_RE = re.compile(r"(?:说|讲|提)(?:过)?(?:的)?那(?:一)?句")
 REFERENCE_B_MAX = 1
+
+
+def _count_reference(body):
+    """B 线「指代式提及」次数（句式族口径 · 见 REFERENCE_RE 的注释）。"""
+    return len(REFERENCE_RE.findall(body))
 
 
 def _require_body(body):
@@ -236,10 +245,11 @@ def ch10_hits(body, is_b=True, title=None):
     if n > OATH_SENTENCE_MAX:
         errs.append(f"D10：出现誓言原句「{OATH_SENTENCE}」×{n}（全章 0 次）")
     if is_b:
-        n = body.count(REFERENCE_PHRASE)
+        n = _count_reference(body)
         if n > REFERENCE_B_MAX:
             errs.append(
-                f"D10：B 线出现「{REFERENCE_PHRASE}」×{n}（整章至多 {REFERENCE_B_MAX} 次）"
+                f"D10：B 线出现指代式提及（「他说过的那一句」族）×{n}"
+                f"（整章至多 {REFERENCE_B_MAX} 次）"
             )
 
     # ⑫ D10 白布（全章 0）
@@ -301,7 +311,7 @@ def chapter_hits(scenes):
             if n:
                 b_chem += n
                 c_where.append(f"{label}×{n}")
-            n = body.count(REFERENCE_PHRASE)
+            n = _count_reference(body)
             if n:
                 b_reference += n
                 ref_where.append(f"{label}×{n}")
@@ -326,7 +336,7 @@ def chapter_hits(scenes):
         )
     if b_reference > REFERENCE_B_MAX:
         errs.append(
-            f"D10：整章 B 线「{REFERENCE_PHRASE}」×{b_reference}"
+            f"D10：整章 B 线指代式提及（「他说过的那一句」族）×{b_reference}"
             f"（至多 {REFERENCE_B_MAX} 次）→ 出现在 {'、'.join(ref_where)}"
         )
     return errs, warns
