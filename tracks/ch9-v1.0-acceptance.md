@@ -10,7 +10,8 @@
 　＋ 轨道与工具：立轨 `676f82c`（主编裁 D1–D12）· D3 次数口径放宽 `6d7afa4`（整章 ≤4 · 单场 ≤2）· 白布额度归 B3 `62ea7ae` · compose 分线名 `a1316f6` · 工具侧 G9／G11／G12／G13／G14 合并 `2a1cf53`（13 笔 `af51902`–`c54f311`）· 正文段口径门禁 `d43bd0a`（30 条）· 合成稿 `1cc39b7`（同笔入库）· 去 AI 味处置报告 `ef34ec9` · 追记 `a6eb4f3` · 归因更正 `82e586f`
 📌 **定稿锚点**：`919b2dc`（subject `ch9 v1.0：定稿（…）` · **空标记 commit · 正文一字未动** · 已推 origin/main · 工作树 clean）
 📌 **分工**：**复审方**（`agent:main:discord:channel:1473450501168300113`）出逐场复核结论（六场结论全部在 `tracks/ch9-daily.md` §八之五）＋ 独立复验；**认可记录由认可记录方出**（本文件）→ **不落第二份**。作者 Yomi 出六场正文与全部修正。
-📌 **复审方对定稿 sha 的独立复验**：已发（runId `89722525`）· **回执未到**；但**交割侧的独立复核已回**（作者自跑、未引述转述：check.py ERROR 0 · 30 条全过 · `--prove` 全绿 · 线级闸门过 · 隔离副本 compose 逐字节一致 · 三条口径正文段 **0／1／1**）→ **与本记录的读数逐条一致** → **本记录的「通过」以主编侧全链绿 ＋ 逐场人工核对为准**（复审方回执若与本记录不一致，我改这一条并重跑链）。
+✅ **复审方对定稿 sha 的独立复验已回（2026-12-05 11:0x）**：链 `CHAPTER=ch9 zsh tracks/review_chain.sh 919b2dc` → **EXITCODE=0** · `[PASS] 全链绿`；**本记录的 11 条行号引用逐条抽验全对**；deslop blocking 0／advisory 1（判保留理由成立）· ngram 跨章 0／提示 0／章内 0 · factsource ①–⑩ True · ch5 冻结 diff 空 · check.py ERROR 0（**A 4,189／B 4,362／全章 8,551**）· **正文段口径 30 条全过** → **与本记录的读数逐条一致**。
+　⚠️ **其中一行已在本记录落仓之后移动（不是分歧）**：`projection.py` 的读数在复验之后被我改过两次 —— ① **「已定稿」口径从写死 ch1–ch6 改成按数据判定**（`4fae0e0`）→ 地板 **161,636 → 162,490**（已交付 9 章 70,090 字）② **带子按 owner 拍板改成 13–17 万**（`a5dd57d`）→ 带子 130,000–170,000 → **地板 [OK 落在带内] · 节奏 170,184.5 仍超上沿 184.5 字** → 复验读到的是**旧口径的旧带子**，其余读数全部一致。
 📌 **判据全部落仓**（改稿方与复审方跑**同一条命令**，不靠会话里的口头约定）：
 - `tracks/review_chain.sh`（**按章参数化** · `CHAPTER=ch9`）—— [0] sha 门禁 · check.py · check_theme · check_line_totals · deslop · factsource · projection（advisory）· ngram · 整章聚合 · compose 重合成 · 正文段口径 · ch5 冻结
 - `tracks/ch9_body_checks.py` —— **30 条正文段口径** ＋ `--prove`（端到端打真文件）
@@ -54,6 +55,9 @@ cd ~/.openclaw/workspace/projects/cicada-promise-yomi \
 | `projection.py`（advisory） | 带子 **130,000–170,000**（owner 2026-12-05 拍板选项② · §8 已改）→ 地板投影 **162,490 [OK 落在带内]**／节奏投影 **170,184.5 [超上沿 184.5 字]**（均值口径）<br>⚠️ **2026-12-05 修正**：本行的旧读数（地板 161,636／节奏 171,429.0）来自**旧口径**（`projection.py` 把「已定稿」写死成 `i <= 6` → ch7／ch8／ch9 明明已认可，却被当「未来章按地板算」）→ **已改成按数据判定**（有合成稿＝已交付；有 `tracks/ch<N>-v1.0-acceptance.md`＝已认可）→ 现在 **已交付 9 章（ch1–ch9）70,090 字，其中已认可 6 章** | ℹ️ advisory |
 
 📌 **本仓只有一个物理工作树**（2026-12-05 实测）：`~/.openclaw/workspace/projects/cicada-promise-yomi` 是指向 `~/.openclaw/workspace-yomi/projects/cicada-promise` 的**符号链接** → `compose.py` 的 `ROOT`（`Path(__file__).resolve().parent.parent`）会 resolve 到真路径 → **[3] 步的 compose 与 diff 检查落在同一棵树，不是副本对副本**（这条要写清，否则下一个人会以为 [3] 验的是另一份稿）。要隔离复验请 `git worktree add /tmp/<name> HEAD` 起独立树。
+🔴 **证据形态（R68 · 复验侧提出来的，2026-12-05）** —— 「副本」怎么验才算隔离：
+　· **检测入口那层 symlink 不能用 `find . -maxdepth 2 -type l`** —— `find` 的起点已是 resolve 后的**物理目录** → **看不见入口层的 symlink**（实测确认）→ **正确检测法：`ls -ld <路径>` ／ `realpath <路径>` ／ `os.stat().st_ino` 两边比对**（本仓两侧 **st_ino 同为 3932219** → 同一棵树）。
+　· **真隔离 = `git worktree add /tmp/<name> HEAD`**：worktree 里 `compose.py` 是**索引里的普通文件**（`git ls-files -s` → `100644`，**不是 `120000` symlink**）→ **在 worktree 里跑 compose 写的是 worktree 自己** → diff 干净 → 隔离**成立**（本记录 §一 的「定稿 commit 上再验交付态」用的就是这一招 ✓）。
 📌 **在定稿 commit 上再验一次交付态**（2026-12-05 · 防 ch8 那类事故：**标记 commit 早于交付态补交 → [3] compose 逐字节一致判红**）→ `git worktree add /tmp/ch9_919b 919b2dc` → 树里 `compose.py ch9` 写出 23,411 字符 → `git status --porcelain` **空** · 与入库稿 **md5 一致**（`6523a36492b45c1771f349163a08e47a`）→ **定稿锚点 `919b2dc` 落在「已认可的交付态」那棵树上**（合成稿 `1cc39b7` · 去 AI 味报告 `ef34ec9` 都在它之前）✓ · 验完 worktree 已删。
 🔴 **裸 grep 会骗人（复验口径的坑）**：写作说明元信息表里**也写着**「林默」「白布」「三十年前」→ **裸 grep 得 9／4／5，正文段真值是 0／1／1** → **复验只认 `tracks/ch9_body_checks.py` 的正文段读数，不认裸 grep**（机器门禁与人工核对都按正文段口径）。
 🔴 **造副本前先验 inode**：`cp -R` 会**复制符号链接本身** → 「副本」可能还是真仓 → compose 会直接落在已入库的合成稿上（等于没验）→ **造副本后先比 inode／realpath**，确认不同再跑。
@@ -106,7 +110,7 @@ cd ~/.openclaw/workspace/projects/cicada-promise-yomi \
 | 去 AI 味处置报告 | `tracks/ch9-deslop-report.md` 已入库（`ef34ec9`）：全章 **blocking 0** → **阶段 2 无需改写正文**；advisory 1 条判保留（§三·3） |
 | notes 台账 | `tracks/ch9-notes.md`（§三 ＝ `tracks/ch9-daily.md` §三 逐字；§四之二 两份逐字相等 → ⑧⑨⑩ True）；**notes 不写自指计数**（ch7 教训） |
 | 重合成一致性 | `compose.py ch9` 重跑 → 与入库稿**逐字节一致**（无 diff） |
-| ⚠️ 遗留（不阻塞本章） | `tracks/ch9-notes.md` §一 的「正文汉字」栏与 §五 埋线表仍留**「待回填」**（ch8-notes 至今同样有 10 处未回填 → **同款遗留**）→ **本章的权威读数以本记录 §一 为准**；**回填留给 ch10 立轨时一并做**（回填 notes 会改合成稿 → 必须与稿件同笔提交，不得单独动 notes） |
+| ⚠️ 遗留（不阻塞本章） | `tracks/ch9-notes.md` 仍留**「待回填」**：按 `grep -c`（含该串的行数）＝ **14 行 / 15 处**（§一 1 行含 2 处 ＋ §五 埋线表 13 行）· `tracks/ch8-notes.md` **10 行 / 11 处** → **同款遗留**（ch8 到今天也没回填）→ **本章的权威读数以本记录 §一 为准**；**回填留给 ch10 立轨时一并做**（回填 notes 会改合成稿 → 必须与稿件同笔提交，不得单独动 notes） |
 
 ## 五、留给 owner 的（**不阻塞本章**）
 
