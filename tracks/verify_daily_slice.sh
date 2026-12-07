@@ -40,6 +40,8 @@ case "$CHAPTER" in
 esac
 REPO="${REPO:-/Users/lumico/.openclaw/workspace-yomi/projects/cicada-promise}"   # 副本测试可覆盖；不设＝真仓
 JOB="be2b1e10-33ef-47f4-bd25-026fef90fa86"
+# 槽时刻（证据窗口的起点，见下面 R50 注释）：21:30 槽在 21:30 之前不可能交付
+SLOT_HHMM="${SLOT_HHMM:-21:30}"
 # 切片表顺序（tracks/<章>-daily.md §二）：表序第一个尚不存在的切片 = 下一场
 # ch3–ch9 同序（交错）；某章要换序只在这里加分支，别在下面写 if。
 # ✅ ch9 已核对（2026-11-29）：章号白名单已是 `ch[0-9]`，commit 期望串走下面的 default 分支
@@ -71,6 +73,16 @@ NOW_HM="$(TZ=Asia/Tokyo date +%H%M)"
 #      · 00:00–03:00 运行 → 槽＝昨天（跨日补验／验收槽被拖过午夜）
 #      · 03:00–21:44 运行 → 不在验收窗口内 → NO_REPLY（不判不补，防白天误触发）
 #    证据一律取 SLOT_DATE 当天（日历日）而不是脚本运行日。
+#
+# ⚠️ **证据窗口的起点＝槽时刻（21:30），不是日历日 00:00**（2026-12-08 00:5x 主编改）
+#    **真事故**：12-08 00:10 有一笔「ch10 A2 切片（退回项修正）」的 commit（跨日补修，
+#    属**上一夜** 12-07 的交付）。旧窗口＝「槽日 00:00 → 次日 03:00」→ 这笔 commit
+#    **同时落进 12-08 那一夜的窗口** → 今晚（12-08）若 21:30 槽没交出 B2，
+#    验收脚本仍会数到它 → COMMITS≥1 → 静默 NO_REPLY → **B2 被静默吞掉**（假绿）。
+#    → 窗口起点改为**槽时刻**（SLOT_HHMM，默认 21:30）：槽不可能在 21:30 之前交付，
+#      所以「当天 21:30 之前落下的 commit」属上一夜，不该算今晚的交付。
+#    → 跨日补跑仍能数到：窗口终点仍是**次日 03:00**（00:1x 的补修落在里面 ✓ 见基线 R2）。
+#    ⚠️ 这条改的是**判据的适用范围**（不是加严）：原来那一刀切得比它要判的事实宽。
 SLOT_DATE_OVERRIDE="${SLOT_DATE_OVERRIDE:-}"
 if [ -n "$SLOT_DATE_OVERRIDE" ]; then
   SLOT_DATE="$SLOT_DATE_OVERRIDE"; IN_WINDOW=1          # 测试用
@@ -89,11 +101,13 @@ fi
 # 证据窗口：**槽日 00:00 → 次日 03:00**（含跨日补跑窗口）——不能只用 --since，
 # 否则更晚日期的 commit 会把「那一夜其实没交」掩盖掉（这正是本次要堵的洞）。
 # BSD date 的 -f/-v 组合会吞掉输出格式（实测得到 "Fri Nov 13 01:10 JST"）→ 改用 python 算窗口。
-eval "$(python3 - "$SLOT_DATE" <<'PYEOF'
+eval "$(python3 - "$SLOT_DATE" "$SLOT_HHMM" <<'PYEOF'
 import datetime, sys
 d = datetime.date.fromisoformat(sys.argv[1])
-start = datetime.datetime.combine(d, datetime.time(0, 0, 0))
-end = start + datetime.timedelta(days=1, hours=3)
+hh, mm = (int(x) for x in sys.argv[2].split(":"))
+# 起点＝槽时刻（默认 21:30）· 终点＝次日 03:00（跨日补跑窗口）
+start = datetime.datetime.combine(d, datetime.time(hh, mm))
+end = datetime.datetime.combine(d + datetime.timedelta(days=1), datetime.time(3, 0))
 print(f"SLOT_START='{start:%Y-%m-%d %H:%M:%S}'")
 print(f"SLOT_END='{end:%Y-%m-%d %H:%M:%S}'")
 print(f"SLOT_NEXT='{(d + datetime.timedelta(days=1)):%Y-%m-%d}'")
