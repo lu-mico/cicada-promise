@@ -171,6 +171,20 @@ echo ""
 echo "--- [0] 目标 commit（grep '${CHAPTER} v1.0'）---"
 check_final_commit
 
+echo ""
+echo "--- [0b] 口径漂移自检（退出码码表只留一处 · 见 tracks/ch10_body_checks.md §八 ③）---"
+# DRIFT 自检（复审方 11:4x 提）：旧口径在三处文件里留了残留 → **写脚本时读的就是这些文件** → 必须能自动抓出来
+# ⚠️ 本检查的 pattern **含它自己要找的字面串** → 会**命中自己** → 故末尾 `grep -v DRIFT` 排除本检查自身的行
+DRIFT=$(grep -rn "2 = 待人工\|EXITCODE=2\|返回 2 → 链\|1／2／0\|rc == 2 → 待人工\|2 = 存在 ⚠️ 未判定" tracks/${CHAPTER}*.md tracks/review_chain.sh 2>/dev/null | grep -v DRIFT)
+if [ -n "$DRIFT" ]; then
+  echo "[FAIL] 检出**退出码码表的复述残留**（码表只允许写在 §八 ③ 一处）："
+  echo "$DRIFT"
+  echo "       → 修法：把那几处改成「见 §八 ③」，**不要复述数字**（复述就是漂移的源头）"
+  FAIL=1
+else
+  echo "[OK] 0 命中（码表只有一处）"
+fi
+
 step "[1a] check.py（合成稿）" python3 tracks/check.py manuscripts/${CHAPTER}-sample.md
 step "[1b] check_theme.py（六场切片）" python3 tracks/check_theme.py manuscripts/${CHAPTER}-A1.md manuscripts/${CHAPTER}-A2.md manuscripts/${CHAPTER}-A3.md manuscripts/${CHAPTER}-B1.md manuscripts/${CHAPTER}-B2.md manuscripts/${CHAPTER}-B3.md
 step "[1c] check_line_totals.py --chapter ${CHAPTER}" python3 tracks/check_line_totals.py --chapter ${CHAPTER}
@@ -241,7 +255,9 @@ if [ -f "tracks/${CHAPTER}_body_checks.py" ]; then
   python3 tracks/${CHAPTER}_body_checks.py
   rc=$?
   echo "exit=$rc"
-  # 三态（主编 2026-12-08 11:0x 补）：1 = 真红 · 2 = 待人工（人工项／TBD 未判定）· 其它非 0 视为红
+  # 三态（主编 2026-12-08 11:0x 补 · 11:4x 改码）：1 = 真红 · 3 = 待人工（人工项／TBD 未判定）·
+  # 2 = argparse 用法错误（脚本没跑起来）→ 判红 · 其它非 0 视为红
+  # **码表唯一定义在 tracks/ch10_body_checks.md §八 ③** —— 此处不复述数字（复述＝漂移的源头）
   if [ $rc -eq 3 ]; then
     PENDING=1
     echo "[PENDING] 本门禁存在**未判定项**（人工项／期望值待实测）—— **不算红，也不算绿**"
