@@ -175,37 +175,41 @@ echo ""
 echo "--- [0b] 口径漂移自检（退出码码表只留一处 · 见 tracks/ch10_body_checks.md §八 ③）---"
 # DRIFT 自检（复审方 11:4x 提）：旧口径在三处文件里留了残留 → **写脚本时读的就是这些文件** → 必须能自动抓出来
 # ⚠️ 本检查的 pattern **含它自己要找的字面串** → 会**命中自己** → 故末尾 `grep -v DRIFT` 排除本检查自身的行
-DRIFT=$(grep -rn "2 = 待人工\|EXITCODE=2\|返回 2 → 链\|1／2／0\|rc == 2 → 待人工\|2 = 存在 ⚠️ 未判定" tracks/${CHAPTER}*.md tracks/review_chain.sh 2>/dev/null | grep -v DRIFT)
-if [ -n "$DRIFT" ]; then
-  echo "[FAIL] 检出**退出码码表的复述残留**（码表只允许写在 §八 ③ 一处）："
-  echo "$DRIFT"
+DRIFT_BL="2 = 待人工\|EXITCODE=2\|返回 2 → 链\|1／2／0\|rc == 2 → 待人工\|2 = 存在 ⚠️ 未判定"
+DRIFT_SH="[0-9] ?[=＝] ?待人工"
+# 两个检查（黑名单 + 形状断言）**合并去重** → 同一处残留只报一次（复审方 11:5x 提）
+TMPD=$(mktemp)
+{
+  grep -rn "$DRIFT_BL" tracks/${CHAPTER}*.md tracks/review_chain.sh 2>/dev/null | grep -v DRIFT | cut -d: -f1,2
+  grep -nE "$DRIFT_SH" tracks/${CHAPTER}-daily.md tracks/${CHAPTER}-notes.md 2>/dev/null | cut -d: -f1,2
+} | sort -u > "$TMPD"
+if [ -s "$TMPD" ]; then
+  echo "[FAIL] 检出**退出码码表的复述残留**（黑名单 + 形状断言 · **已去重** · 一条残留只报一次）："
+  while IFS= read -r fl; do
+    f="${fl%%:*}"; l="${fl##*:}"
+    printf '  %s:%s  %s\n' "$f" "$l" "$(sed -n "${l}p" "$f" 2>/dev/null | cut -c1-140)"
+  done < "$TMPD"
   echo "       → 修法：把那几处改成「见 §八 ③」，**不要复述数字**（复述就是漂移的源头）"
   FAIL=1
 else
-  echo "[OK] 0 命中（黑名单串）"
+  echo "[OK] 0 命中（黑名单 + 形状断言 · 已去重）"
 fi
+rm -f "$TMPD"
 # 计数式断言（复审方 11:5x 提 · 主编采纳）：黑名单只抓已知的旧串 → 换个写法的漂移抓不到
 # → 加一条**形状断言**：本章的散文文件（-daily／-notes）里**不得**出现「数字 ＝ 待人工」；
 #   规格文件里**恰好一处**（= §八 ③ 那张表）。
 # ⚠️ 必须**按章分文件**：别的章没有这张表 → 「恰好 1」会误伤 ch7/ch8/ch9。
-DRIFT_N=$(grep -nE "[0-9] ?[=＝] ?待人工" tracks/${CHAPTER}-daily.md tracks/${CHAPTER}-notes.md 2>/dev/null)
-if [ -n "$DRIFT_N" ]; then
-  echo "[FAIL] 本章散文文件里检出**码表复述**（形状断言）："
-  echo "$DRIFT_N"
-  echo "       → 修法：散文里写「见 §八 ③」，**不要复述数字**"
-  FAIL=1
-else
-  echo "[OK] 散文文件 0 命中（形状断言）"
-fi
+# ⚠️ 计数**按行**（grep -c 数的是行不是次）→ 同一行内再复述一遍查不到（功能上够用）。
 if [ -f "tracks/${CHAPTER}_body_checks.md" ]; then
-  TBL_N=$(grep -cE "[0-9] ?[=＝] ?待人工" tracks/${CHAPTER}_body_checks.md 2>/dev/null)
+  TBL_N=$(grep -cE "$DRIFT_SH" tracks/${CHAPTER}_body_checks.md 2>/dev/null)
   if [ "$TBL_N" -ne 1 ]; then
-    echo "[FAIL] 规格文件里的码表**恰好要 1 处**（§八 ③），实测 ${TBL_N} 处"
-    grep -nE "[0-9] ?[=＝] ?待人工" tracks/${CHAPTER}_body_checks.md
-    echo "       → 修法：只保留 §八 ③ 那张表，其余改成指针"
+    echo "[FAIL] 规格文件里的码表**恰好要 1 处**（§八 ③），实测 ${TBL_N} 处（**按行计数**）"
+    grep -nE "$DRIFT_SH" tracks/${CHAPTER}_body_checks.md
+    echo "       → 两种可能：① 多处复述 → 改成指针；② **你把 §八 ③ 的措辞改了** →"
+    echo "          「本条的外形就是 [0b] 的判据」→ 改措辞必须同步改断言（**别把它当纯文案编辑**）"
     FAIL=1
   else
-    echo "[OK] 码表 1 处（§八 ③）"
+    echo "[OK] 码表 1 处（§八 ③ · 按行计数）"
   fi
 fi
 
