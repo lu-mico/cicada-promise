@@ -779,8 +779,9 @@
 
 ---
 
-# ch10《蝉的十七年》notes（评审参考 · 主编 Mico · 2026-12-05 立轨）
+## 写作说明（评审参考）
 
+> **ch10《蝉的十七年》notes**（评审参考 · 主编 Mico · 2026-12-05 立轨）
 > 📌 **本文件＝章级写作说明**（`tracks/ch10-notes.md`）→ 由 `tracks/compose.py --chapter ch10` 合入 `manuscripts/ch10-sample.md` 末尾。
 > 轨道与规则：[tracks/ch10-daily.md](ch10-daily.md)。
 > **唯一事实源：本文件 §三**（＝ `tracks/ch10-daily.md` §三，**逐字**；ch10 只读 `tracks/ch9-notes.md` §三，**不得回写 ch9-notes**）。
