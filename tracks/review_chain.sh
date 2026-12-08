@@ -174,14 +174,16 @@ check_final_commit
 echo ""
 echo "--- [0b] 口径漂移自检（退出码码表只留一处 · 见 tracks/ch10_body_checks.md §八 ③）---"
 # DRIFT 自检（复审方 11:4x 提）：旧口径在三处文件里留了残留 → **写脚本时读的就是这些文件** → 必须能自动抓出来
+# ⚠️ 两条 grep 都带 **-H**：grep **只在多文件时才打文件名前缀** → 某章只有 -daily 或只有 -notes 时，
+#    缺前缀会让 `cut -d: -f1,2` 把**行号当文件名**、`sed` 静默失败 → 打出空行（复审方 11:5x 提）
 # ⚠️ 本检查的 pattern **含它自己要找的字面串** → 会**命中自己** → 故末尾 `grep -v DRIFT` 排除本检查自身的行
 DRIFT_BL="2 = 待人工\|EXITCODE=2\|返回 2 → 链\|1／2／0\|rc == 2 → 待人工\|2 = 存在 ⚠️ 未判定"
 DRIFT_SH="[0-9] ?[=＝] ?待人工"
 # 两个检查（黑名单 + 形状断言）**合并去重** → 同一处残留只报一次（复审方 11:5x 提）
 TMPD=$(mktemp)
 {
-  grep -rn "$DRIFT_BL" tracks/${CHAPTER}*.md tracks/review_chain.sh 2>/dev/null | grep -v DRIFT | cut -d: -f1,2
-  grep -nE "$DRIFT_SH" tracks/${CHAPTER}-daily.md tracks/${CHAPTER}-notes.md 2>/dev/null | cut -d: -f1,2
+  grep -Hn "$DRIFT_BL" tracks/${CHAPTER}*.md tracks/review_chain.sh 2>/dev/null | grep -v DRIFT | cut -d: -f1,2
+  grep -HnE "$DRIFT_SH" tracks/${CHAPTER}-daily.md tracks/${CHAPTER}-notes.md 2>/dev/null | cut -d: -f1,2
 } | sort -u > "$TMPD"
 if [ -s "$TMPD" ]; then
   echo "[FAIL] 检出**退出码码表的复述残留**（黑名单 + 形状断言 · **已去重** · 一条残留只报一次）："
