@@ -31,7 +31,7 @@ case "$CHAPTER" in
   ch[0-9]|ch[0-9][0-9]) ;;
   *) echo "🔴 复审链参数错：CHAPTER=$CHAPTER（形如 ch7／ch8）"; exit 1 ;;
 esac
-LOG=/tmp/${CHAPTER}-review-chain.log
+LOG=${TMPDIR:-/tmp}/review_chain_${CHAPTER}_$(date +%Y%m%d_%H%M%S)_$$.log   # 主编 2026-12-09 03:0x：**按运行隔离**（原来写死同一个文件名 → **并发跑链会互相覆盖日志** → 外层退出码可能读到**别人那一次**的 verdict）
 SHA=""
 PROVE=0
 for a in "$@"; do
