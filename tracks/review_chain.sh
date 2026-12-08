@@ -71,6 +71,7 @@ if [ "$PROVE" = "1" ]; then
 fi
 
 FAIL=0
+PENDING=0   # 三态：0=绿 1=红 2=待人工（人工／TBD 未判定）—— 主编 2026-12-08 11:0x 补
 step() {
   # step <名称> <命令...>
   local name="$1"; shift
@@ -221,7 +222,14 @@ if [ -f "tracks/${CHAPTER}_body_checks.py" ]; then
   python3 tracks/${CHAPTER}_body_checks.py
   rc=$?
   echo "exit=$rc"
-  if [ $rc -ne 0 ]; then FAIL=1; fi
+  # 三态（主编 2026-12-08 11:0x 补）：1 = 真红 · 2 = 待人工（人工项／TBD 未判定）· 其它非 0 视为红
+  if [ $rc -eq 2 ]; then
+    PENDING=1
+    echo "[PENDING] 本门禁存在**未判定项**（人工项／期望值待实测）—— **不算红，也不算绿**"
+    echo "         （契约见 tracks/${CHAPTER}_body_checks.md §八；「没查」不许当成「通过」）"
+  elif [ $rc -ne 0 ]; then
+    FAIL=1
+  fi
 else
   echo "[FAIL] tracks/${CHAPTER}_body_checks.py **尚未落仓** —— 本章的正文段口径门禁缺失"
   echo "       （**期望值必须在本章合格稿上实测后再落仓**，不能先写死措辞）"
@@ -238,16 +246,21 @@ if [ $rc -ne 0 ]; then FAIL=1; fi
 
 echo ""
 echo "=== 汇总 ==="
-if [ $FAIL -eq 0 ]; then
-  echo "[PASS] 全链绿"
-else
+if [ $FAIL -ne 0 ]; then
   echo "[FAIL] 有门禁红 —— 见上面 exit≠0 的小节"
+  echo "EXITCODE=1"
+elif [ $PENDING -ne 0 ]; then
+  echo "[PENDING] 有待人工判定项 —— **不算红，也不算绿**（人工项须逐条裁并留理由）"
+  echo "EXITCODE=2"
+else
+  echo "[PASS] 全链绿"
+  echo "EXITCODE=0"
 fi
-echo "EXITCODE=$FAIL"
 echo "=== 链跑完 $(date '+%H:%M:%S') ==="
 } 2>&1 | tee "$LOG"
 
 # ⚠️ 上面那个 `{ } | tee` 是**子 shell** → 里面的 FAIL 传不到这里 → 退出码必须
 #    从日志里读回 verdict 行（否则「门禁红但退出码 0」，白跑）。
-grep -q "^EXITCODE=0$" "$LOG"
-exit $?
+if grep -q "^EXITCODE=0$" "$LOG"; then exit 0; fi
+if grep -q "^EXITCODE=2$" "$LOG"; then exit 2; fi   # 待人工 ≠ 红（调用方要能分辨）
+exit 1
