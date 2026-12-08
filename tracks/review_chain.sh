@@ -71,7 +71,8 @@ if [ "$PROVE" = "1" ]; then
 fi
 
 FAIL=0
-PENDING=0   # 三态：0=绿 1=红 2=待人工（人工／TBD 未判定）—— 主编 2026-12-08 11:0x 补
+PENDING=0   # 三态：0=绿 1=红 **3=待人工**（人工／TBD 未判定）—— 主编 2026-12-08 11:0x 补（**不用 2**：argparse 的用法错误用 2）
+ADVISORY=0  # advisory 步数（**不参与判红** · 只打印 ＋ 记退出码）
 step() {
   # step <名称> <命令...>
   local name="$1"; shift
@@ -81,6 +82,24 @@ step() {
   local rc=$?
   echo "exit=$rc"
   if [ $rc -ne 0 ]; then FAIL=1; fi
+  return 0
+}
+
+advisory_step() {
+  # advisory_step <名称> <命令...> —— **不参与判红**（与步骤标签里的「advisory」对齐）
+  # 主编 2026-12-08 11:3x 补：原写法用 step() → 非 0 即 FAIL → **一个 owner 还没拍板的 advisory 会把整条链判红**
+  local name="$1"; shift
+  echo ""
+  echo "--- $name ---"
+  "$@"
+  local rc=$?
+  echo "exit=$rc"
+  ADVISORY=$((ADVISORY+1))
+  if [ $rc -ne 0 ]; then
+    echo "⚠️ advisory 退出码非 0 —— **不参与判红**（但要看：通常=WARN 级口径问题，不是稿件红）"
+  else
+    echo "ℹ️ advisory：**不参与判红**"
+  fi
   return 0
 }
 
@@ -157,7 +176,7 @@ step "[1b] check_theme.py（六场切片）" python3 tracks/check_theme.py manus
 step "[1c] check_line_totals.py --chapter ${CHAPTER}" python3 tracks/check_line_totals.py --chapter ${CHAPTER}
 step "[1d] deslop_scan.py --chapter ${CHAPTER}" python3 tracks/deslop_scan.py --chapter ${CHAPTER}
 step "[1e] verify_factsource.py（事实源单向）" python3 tracks/verify_factsource.py
-step "[1f] projection.py（体量投影，advisory）" python3 tracks/projection.py
+advisory_step "[1f] projection.py（体量投影 · advisory · 不参与判红）" python3 tracks/projection.py
 step "[2] ngram_scan.py --chapter ${CHAPTER}（跨章硬门禁必须 0 命中）" python3 tracks/ngram_scan.py --chapter ${CHAPTER}
 
 echo ""
@@ -223,10 +242,14 @@ if [ -f "tracks/${CHAPTER}_body_checks.py" ]; then
   rc=$?
   echo "exit=$rc"
   # 三态（主编 2026-12-08 11:0x 补）：1 = 真红 · 2 = 待人工（人工项／TBD 未判定）· 其它非 0 视为红
-  if [ $rc -eq 2 ]; then
+  if [ $rc -eq 3 ]; then
     PENDING=1
     echo "[PENDING] 本门禁存在**未判定项**（人工项／期望值待实测）—— **不算红，也不算绿**"
     echo "         （契约见 tracks/${CHAPTER}_body_checks.md §八；「没查」不许当成「通过」）"
+  elif [ $rc -eq 2 ]; then
+    FAIL=1
+    echo "[FAIL] 退出码 2 —— **argparse 的用法错误惯例**：脚本很可能**根本没跑起来**（缺参数／参数名错）"
+    echo "       → 按红处理（**不是**「待人工」：待人工是 3）"
   elif [ $rc -ne 0 ]; then
     FAIL=1
   fi
@@ -251,16 +274,17 @@ if [ $FAIL -ne 0 ]; then
   echo "EXITCODE=1"
 elif [ $PENDING -ne 0 ]; then
   echo "[PENDING] 有待人工判定项 —— **不算红，也不算绿**（人工项须逐条裁并留理由）"
-  echo "EXITCODE=2"
+  echo "EXITCODE=3"
 else
   echo "[PASS] 全链绿"
   echo "EXITCODE=0"
 fi
+echo "（advisory 步 ${ADVISORY} 项 · **不参与判红**）"
 echo "=== 链跑完 $(date '+%H:%M:%S') ==="
 } 2>&1 | tee "$LOG"
 
 # ⚠️ 上面那个 `{ } | tee` 是**子 shell** → 里面的 FAIL 传不到这里 → 退出码必须
 #    从日志里读回 verdict 行（否则「门禁红但退出码 0」，白跑）。
 if grep -q "^EXITCODE=0$" "$LOG"; then exit 0; fi
-if grep -q "^EXITCODE=2$" "$LOG"; then exit 2; fi   # 待人工 ≠ 红（调用方要能分辨）
+if grep -q "^EXITCODE=3$" "$LOG"; then exit 3; fi   # 待人工 ≠ 红（调用方要能分辨「红」与「没查」）
 exit 1
