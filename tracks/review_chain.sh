@@ -182,7 +182,31 @@ if [ -n "$DRIFT" ]; then
   echo "       → 修法：把那几处改成「见 §八 ③」，**不要复述数字**（复述就是漂移的源头）"
   FAIL=1
 else
-  echo "[OK] 0 命中（码表只有一处）"
+  echo "[OK] 0 命中（黑名单串）"
+fi
+# 计数式断言（复审方 11:5x 提 · 主编采纳）：黑名单只抓已知的旧串 → 换个写法的漂移抓不到
+# → 加一条**形状断言**：本章的散文文件（-daily／-notes）里**不得**出现「数字 ＝ 待人工」；
+#   规格文件里**恰好一处**（= §八 ③ 那张表）。
+# ⚠️ 必须**按章分文件**：别的章没有这张表 → 「恰好 1」会误伤 ch7/ch8/ch9。
+DRIFT_N=$(grep -nE "[0-9] ?[=＝] ?待人工" tracks/${CHAPTER}-daily.md tracks/${CHAPTER}-notes.md 2>/dev/null)
+if [ -n "$DRIFT_N" ]; then
+  echo "[FAIL] 本章散文文件里检出**码表复述**（形状断言）："
+  echo "$DRIFT_N"
+  echo "       → 修法：散文里写「见 §八 ③」，**不要复述数字**"
+  FAIL=1
+else
+  echo "[OK] 散文文件 0 命中（形状断言）"
+fi
+if [ -f "tracks/${CHAPTER}_body_checks.md" ]; then
+  TBL_N=$(grep -cE "[0-9] ?[=＝] ?待人工" tracks/${CHAPTER}_body_checks.md 2>/dev/null)
+  if [ "$TBL_N" -ne 1 ]; then
+    echo "[FAIL] 规格文件里的码表**恰好要 1 处**（§八 ③），实测 ${TBL_N} 处"
+    grep -nE "[0-9] ?[=＝] ?待人工" tracks/${CHAPTER}_body_checks.md
+    echo "       → 修法：只保留 §八 ③ 那张表，其余改成指针"
+    FAIL=1
+  else
+    echo "[OK] 码表 1 处（§八 ③）"
+  fi
 fi
 
 step "[1a] check.py（合成稿）" python3 tracks/check.py manuscripts/${CHAPTER}-sample.md
