@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""事实源单向核对（2026-11-12，Mico ⑨ 钉；ch9 三条于 2026-11-29 追加；ch10 四条于 2026-12-05 追加）。
+"""事实源单向核对（2026-11-12，Mico ⑨ 钉；ch9 三条于 2026-11-29 追加；ch10 四条于 2026-12-05 追加；ch11 四条于 2026-12-09 追加）。
 
-十四条不变式（任一破 = ERROR）：
+十八条不变式（任一破 = ERROR）：
 1. **未被改写**：`tracks/ch5-daily.md` §三 自 ch6 立轨那版（commit 4b48a26）起**一字未改**
    —— 事实源单向：ch6 只读它，不得回写。
 2. **逐字一致（轨道）**：`tracks/ch6-daily.md` §三 正文 ＝ `tracks/ch5-daily.md` §三 正文
@@ -33,10 +33,25 @@
     ⚠️ ⑭ 不能照抄 ⑬ 的相等实现：ch10 追加了 F 组（41–46 条），要求「完全相同」会把
     **合规的追加**判成假红；归一（逐行 strip ＋ 统一换行）后做 `startswith` 才是对的口径。
 
+15. **ch11 链（2026-12-09 立轨补上）**：`tracks/ch11-daily.md` §三 正文 ＝ `tracks/ch10-notes.md` §三 正文
+   —— ch11 抄的是 ch10 的事实集，不另立版本。
+16. **ch11 章级 notes**：`tracks/ch11-notes.md` §三 正文 ＝ `tracks/ch11-daily.md` §三 正文
+   —— 与前几章同一手势。
+17. **ch11 新事实段（逐字）**：`tracks/ch11-notes.md` §三之二 正文 ＝ `tracks/ch11-daily.md` §三之二 正文。
+18. **ch11 新事实段的「追加」关系（前缀型 · 承 ⑭ 的归一实现）**：
+   `tracks/ch11-notes.md` §三之二 **以** `tracks/ch10-notes.md` §三之二 **为前缀**
+   —— §三之二 的纪律是「**只增不改**」：ch11 段 = ch10 段原文 ＋ 追加的 G 组。
+   ⚠️ ⑱ 不能照抄 ⑰ 的相等实现：ch11 追加了 G 组（47–54），要求「完全相同」会把合规的追加判成假红。
+
 **⑪–⑭ 的适用性（2026-12-05 说明）**：
 与 ⑧⑨⑩ 同款 —— ch10 尚未立轨时（两份轨道文件与 ch10 切片都不存在）印 **N/A**；
 **一旦 ch10 任一份轨道文件或任一切片出现 → 立刻转为实判**（ch10 已立轨 → 直接实判）。
 理由：ch6–ch9 的复审链也跑本脚本；ch10 未开写时判红会罚合格的前章，而 ch10 开写后再放过就是假绿。
+
+**⑮–⑱ 的适用性（2026-12-09 说明，防假绿也防误报）**：
+与 ⑪–⑭ 同款 —— ch11 尚未立轨时（两份轨道文件都不存在，且 `manuscripts/ch11-*.md` 也没有），印 **N/A**（明确写出来，不是静默跳过）；
+**一旦 ch11 立轨**（任一份文件或任一切片出现）→ 立刻转为实判：缺文件即 False＝红。
+理由：ch6–ch10 的复审链也跑本脚本；ch11 未开写时判红会罚合格的前章，而 ch11 开写后再放过就是假绿。
 
 **⑧⑨⑩ 的适用性（2026-11-29 说明，防假绿也防误报）**：
 ch9 的两份轨道文件还在主编手上时（`tracks/ch9-daily.md`、`tracks/ch9-notes.md` 都不存在，
@@ -65,6 +80,8 @@ CH9 = ROOT / "tracks" / "ch9-daily.md"
 CH9_NOTES = ROOT / "tracks" / "ch9-notes.md"
 CH10 = ROOT / "tracks" / "ch10-daily.md"
 CH10_NOTES = ROOT / "tracks" / "ch10-notes.md"
+CH11 = ROOT / "tracks" / "ch11-daily.md"
+CH11_NOTES = ROOT / "tracks" / "ch11-notes.md"
 BASELINE_COMMIT = "4b48a26"  # ch6 立轨那版（ch5-daily.md 当时的形态）
 
 
@@ -123,6 +140,13 @@ def ch10_live():
     if CH10.exists() or CH10_NOTES.exists():
         return True
     return any((ROOT / "manuscripts").glob("ch10-*.md"))
+
+
+def ch11_live():
+    """ch11 是否已立轨（任一轨道文件或任一切片出现）。"""
+    if CH11.exists() or CH11_NOTES.exists():
+        return True
+    return any((ROOT / "manuscripts").glob("ch11-*.md"))
 
 
 def norm_block(text):
@@ -184,6 +208,21 @@ def main():
     else:
         ok_same_10daily = ok_same_10notes = ok_same_10secb = ok_prefix_10secb = True  # N/A
 
+    # ch11 链（2026-12-09 立轨补上）：ch11 抄的是 ch10 的事实集；§三之二 只增不改 → 前缀关系。
+    live11 = ch11_live()
+    cur11 = sec3(CH11.read_text(encoding="utf-8")) if CH11.exists() else None
+    notes11 = sec3(CH11_NOTES.read_text(encoding="utf-8")) if CH11_NOTES.exists() else None
+    b11 = sec3b(CH11.read_text(encoding="utf-8")) if CH11.exists() else None
+    n11b = sec3b(CH11_NOTES.read_text(encoding="utf-8")) if CH11_NOTES.exists() else None
+    nb11, nb10 = norm_block(n11b), norm_block(n10b)
+    if live11:
+        ok_same_11daily = bool(notes10 and cur11 and notes10.strip() == cur11.strip())
+        ok_same_11notes = bool(cur11 and notes11 and cur11.strip() == notes11.strip())
+        ok_same_11secb = bool(b11 and n11b and b11.strip() == n11b.strip())
+        ok_prefix_11secb = bool(nb11 and nb10 and nb11.startswith(nb10))
+    else:
+        ok_same_11daily = ok_same_11notes = ok_same_11secb = ok_prefix_11secb = True  # N/A
+
     def mark9(ok):
         if not live9:
             return "N/A（ch9 尚未立轨：无 ch9-daily.md／ch9-notes.md／ch9-*.md 切片）"
@@ -192,6 +231,11 @@ def main():
     def mark10(ok):
         if not live10:
             return "N/A（ch10 尚未立轨：无 ch10-daily.md／ch10-notes.md／ch10-*.md 切片）"
+        return str(ok)
+
+    def mark11(ok):
+        if not live11:
+            return "N/A（ch11 尚未立轨：无 ch11-daily.md／ch11-notes.md／ch11-*.md 切片）"
         return str(ok)
 
     print("=== 事实源单向核对 ===")
@@ -209,6 +253,10 @@ def main():
     print(f"  ⑫ ch10-notes §三 ＝ ch10-daily §三（逐字）：{mark10(ok_same_10notes)}")
     print(f"  ⑬ ch10-notes §三之二 ＝ ch10-daily §三之二（逐字）：{mark10(ok_same_10secb)}")
     print(f"  ⑭ ch10-notes §三之二 以 ch9-notes §三之二为前缀（归一）：{mark10(ok_prefix_10secb)}")
+    print(f"  ⑮ ch11-daily §三 ＝ ch10-notes §三（逐字）：{mark11(ok_same_11daily)}")
+    print(f"  ⑯ ch11-notes §三 ＝ ch11-daily §三（逐字）：{mark11(ok_same_11notes)}")
+    print(f"  ⑰ ch11-notes §三之二 ＝ ch11-daily §三之二（逐字）：{mark11(ok_same_11secb)}")
+    print(f"  ⑱ ch11-notes §三之二 以 ch10-notes §三之二为前缀（归一）：{mark11(ok_prefix_11secb)}")
     if not ok_same_9daily:
         print("     → ch9 轨道抄本与 ch8 原件已分叉（或 ch9-daily.md 尚未建立）。")
     if not ok_same_9notes:
@@ -223,6 +271,14 @@ def main():
         print("     → ch10 「§三之二」两处抄本已分叉（或该节缺失）。")
     if not ok_prefix_10secb:
         print("     → ch10 「§三之二」不再以 ch9 同名段为前缀（只增不改被破：旧事实被改写或删除）。")
+    if not ok_same_11daily:
+        print("     → ch11 轨道抄本与 ch10-notes 原件已分叉（或 ch11-daily.md 尚未建立）。")
+    if not ok_same_11notes:
+        print("     → ch11 章级 notes 抄本与 ch11 轨道已分叉（或 ch11-notes.md 尚未建立）。")
+    if not ok_same_11secb:
+        print("     → ch11 「§三之二」两处抄本已分叉（或该节缺失）。")
+    if not ok_prefix_11secb:
+        print("     → ch11 「§三之二」不再以 ch10 同名段为前缀（只增不改被破：旧事实被改写或删除）。")
     if not ok_same_8daily:
         print("     → ch8 轨道抄本与 ch7 原件已分叉。")
     if not ok_same_8notes:
@@ -242,7 +298,9 @@ def main():
               and ok_same_8daily and ok_same_8notes
               and ok_same_9daily and ok_same_9notes and ok_same_9secb
               and ok_same_10daily and ok_same_10notes and ok_same_10secb
-              and ok_prefix_10secb)
+              and ok_prefix_10secb
+              and ok_same_11daily and ok_same_11notes and ok_same_11secb
+              and ok_prefix_11secb)
     return 0 if ok_all else 1
 
 

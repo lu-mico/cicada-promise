@@ -35,6 +35,7 @@ import check as ck  # noqa: E402  —— 正文段口径复用（不另起炉灶
 import ch8_rules as ch8r  # noqa: E402
 import ch9_rules as ch9r  # noqa: E402
 import ch10_rules as ch10r  # noqa: E402
+import ch11_rules as ch11r  # noqa: E402
 
 # 章级规则注册表：加一章＝加一行；**别的章照旧跳过**（不会因为表里没有就静默变绿——
 # 本脚本对未登记的章**非零退出**，由 `tracks/review_chain.sh` 的 [2b] 判红）。
@@ -42,6 +43,7 @@ RULES = {
     "ch8": ch8r,
     "ch9": ch9r,
     "ch10": ch10r,
+    "ch11": ch11r,
 }
 
 SUPPORTED = tuple(RULES)

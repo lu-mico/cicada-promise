@@ -31,6 +31,7 @@ import bline_rules as br  # noqa: E402
 import ch8_rules as ch8r  # noqa: E402  —— ch8 章级红线（2026-11-24 立轨）
 import ch9_rules as ch9r  # noqa: E402  —— ch9 章级红线（2026-11-29 立轨）
 import ch10_rules as ch10r  # noqa: E402  —— ch10 章级红线（2026-12-05 立轨）
+import ch11_rules as ch11r  # noqa: E402  —— ch11 章级红线（2026-12-09 立轨）
 
 HANZI = re.compile(r"[\u4e00-\u9fff]")
 YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
@@ -54,6 +55,7 @@ CHAPTER_RULES = {
     "ch8": ch8r,
     "ch9": ch9r,
     "ch10": ch10r,
+    "ch11": ch11r,
 }
 
 
