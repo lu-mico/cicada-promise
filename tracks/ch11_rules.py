@@ -164,6 +164,39 @@ OATH_SENTENCE_MAX = 0
 REFERENCE_RE = re.compile(r"(?:说|讲|提)(?:过)?(?:的)?那(?:一)?句")
 REFERENCE_B_MAX = 1
 
+# ── 复审方留痕 (c)（2026-12-10 A1 复核）→「孤立字母串」＝配方/原理的形状 ─────
+# A1 正文 L61「C，H，O，N，我都念得出」＝四个**单字母**逐个列出 → 复审判不红（不是配方），
+# 但判「全篇离『不写配方／原理』最近的一处」→ **后续场次不得再用这个形状**。
+# ⚠️ **它必须落在仓库侧脚本里**（R48／R51：规则只活在复核记录里 → 到阶段 3／v1.0 就没人守）。
+# 口径：
+#   · 「孤立字母串」＝**单个大写拉丁字母**逐个以「、／，／空格」分隔（≥2 个）——
+#     **不含**「CHON」这种连写（那是单词，不是字母表），也不含「AI」这种缩写。
+#   · **额度 1 次，已被 A1 用掉** → 余下五场 0 次（与 ch10 白布 ≤1／手艺词合计 ≤3 同款「封顶」体例）。
+#   · **A1 逐场豁免**（它是已认可交付的落点本身；§八之五 A1 行已销账）——
+#     豁免写成**显式名单**，不是「扫全文再特判」→ 判据作用域一眼看得见。
+LATIN_RUN_RE = re.compile(r"(?<![A-Za-z0-9])[A-Z](?:[，,、\s]+[A-Z])+(?![A-Za-z0-9])")
+LATIN_RUN_MAX_TOTAL = 1                    # 全章合计上限（A1 已用满）
+LATIN_RUN_EXEMPT_SCENES = ("A1",)          # 逐场豁免（A1＝已认可的落点）
+
+
+def _count_latin_runs(body):
+    """数「孤立字母串」的条数（**串**，不是字母个数）。"""
+    return len(LATIN_RUN_RE.findall(body))
+
+
+def _scene_id(title):
+    """从切片标题／标签取场号 → `A1`／`B3`；取不到返回空串。
+
+    ⚠️ **两种来源都要认**：
+      · `check.py` 传的是标题行文本 ——「A1 · 补的一页（周睿视角，2026）」
+      · `chapter_checks.py` 传的是标签 ——「ch11-A1.md·A1 · 补的一页（…）」
+      → 只认行首会把整章聚合口径里的 A1 **误判成未豁免**（→ 已认可的 A1 被自己的门禁判红）。
+    """
+    if not title:
+        return ""
+    m = re.search(r"([AB]\d+)(?![0-9])", str(title))
+    return m.group(1) if m else ""
+
 
 def _count_reference(body):
     """B 线「指代式提及」次数（句式族口径 · 见 REFERENCE_RE 的注释）。"""
@@ -333,6 +366,18 @@ def ch11_hits(body, is_b=True, title=None):
     if n > WHITE_CLOTH_MAX:
         errs.append(f"D8：出现「{WHITE_CLOTH}」×{n}（全章 {WHITE_CLOTH_MAX} 次）")
 
+    # ⑯ 复审方留痕 (c)：「孤立字母串」（A1 已用满额度 · 余下五场 0 次）
+    #    ⚠️ **逐场豁免 A1**（已认可交付的落点本身）—— 豁免名单是显式的，不靠事后特判。
+    sid = _scene_id(title)
+    if sid not in LATIN_RUN_EXEMPT_SCENES:
+        runs = _count_latin_runs(body)
+        if runs:
+            frag = LATIN_RUN_RE.findall(body)[0]
+            errs.append(
+                f"留痕(c)：{sid or '本场'} 出现「孤立字母串」×{runs}（如「{frag}」）"
+                f"（A1 已用满额度 · 余下五场 0 次 —— 单个字母逐个列出＝配方/原理的形状）"
+            )
+
     return errs, warns
 
 
@@ -373,11 +418,21 @@ def chapter_hits(scenes):
     b_result = 0
     a_where, b_where = [], []
     subj_where, craft_where, ref_where, result_where = [], [], [], []
+    latin_total = 0
+    latin_where = []
 
     for label, body, is_b in scenes:
-        e, w = ch11_hits(body, is_b=is_b)
+        # ⚠️ **把标签当 title 传下去** —— 逐场豁免名单靠场号认人（`ch11-A1.md·A1 · …`）
+        #    → 不传则 A1 在整章口径里失去豁免 → 已认可的交付被自己的门禁判红。
+        e, w = ch11_hits(body, is_b=is_b, title=label)
         errs.extend(f"{label}：{m}" for m in e)
         warns.extend(f"{label}：{m}" for m in w)
+
+        # 整章累加：孤立字母串（全章 ≤1 · A1 已用满）
+        n_lr = _count_latin_runs(body)
+        if n_lr:
+            latin_total += n_lr
+            latin_where.append(f"{label}×{n_lr}")
 
         # 整章累加项（不在逐场里报 A 线超限／B 线跨场超限）
         r = body.count(REVENGE_WORD)
@@ -447,6 +502,11 @@ def chapter_hits(scenes):
         errs.append(
             f"D11：整章 B 线结果陈述（物：{'／'.join(RESULT_TOKENS)}）×{b_result}"
             f"（至多 {RESULT_MAX} 次）→ 出现在 {'、'.join(result_where)}"
+        )
+    if latin_total > LATIN_RUN_MAX_TOTAL:
+        errs.append(
+            f"留痕(c)：整章「孤立字母串」×{latin_total}"
+            f"（全章至多 {LATIN_RUN_MAX_TOTAL} 次 · A1 已用满）→ 出现在 {'、'.join(latin_where)}"
         )
     return errs, warns
 
