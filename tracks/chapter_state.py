@@ -68,6 +68,54 @@ def cell_state(cell):
     return "pending"
 
 
+def _marker_context(cell, marker, width=44):
+    """取该 marker **作为「收尾语开头」**的那次出现（后接「（」或「：」/「:」）→ 截 width 字。
+
+    ⚠️ **为什么要限定后接符号**：同一个词可能出现在句子中间（如「销账完毕」）
+       → 取**最后一次**出现会落在「销账完毕 · 退回项 1／1 已清」这种**半句**上
+       → 取**第一次**又可能落在更早那一轮的收尾语上
+       → **只有「后面跟着冒号／括号」的那次**才是「这一笔的收尾语开头」。
+    """
+    def _is_word_char(ch):
+        """后接的是「词的一部分」→ 该次出现不是「收尾语开头」（如「销账**完毕**」）。"""
+        if not ch:
+            return True
+        return ("\u4e00" <= ch <= "\u9fff") or ch.isalpha() and ch.isascii()
+    best = -1
+    for m in re.finditer(re.escape(marker), cell):
+        rest = cell[m.end():m.end() + 1]
+        if not _is_word_char(rest):
+            best = m.start()
+    if best == -1:
+        return None
+    return cell[best:best + width].replace("\n", " ").replace("<br>", " ").strip()
+
+
+def review_preview(cell, state):
+    """给出与 `state` **同源**的短预览（不与 status 自相矛盾）。
+
+    🔴 2026-12-10 修：旧写法取 `cell[:40]`（**单元格开头**）→ 复审方是**追加**写的
+       → 开头永远是当初那句「退回 1 项」→ **已销账的场也显示成「退回」** → 扫一眼会误读。
+    → 现在按**判定出的状态**取对应的**收尾语开头**：
+         closed  → 优先「销账」→ 其次「通过」→ 最后「已清」
+         pending → 「退回」
+         none    → '-'
+    → **预览与 status 同源**（不可能自相矛盾）。
+    """
+    if not isinstance(cell, str):
+        raise TypeError(f"review_preview 收字符串；收到 {type(cell).__name__}")
+    if state == "none":
+        return "-"
+    if state == "closed":
+        for m in ("销账", "通过", "已清"):
+            frag = _marker_context(cell, m)
+            if frag:
+                return frag
+        return "-"
+    frag = _marker_context(cell, REJECT)
+    return frag if frag else "-"
+
+
 def parse_review_rows(text):
     """从轨道文件里解析 §八之五 的逐场表 → [(场次, 复核结论栏), ...]（按出现顺序）。
 
@@ -130,7 +178,7 @@ def collect(chapter):
             "state": st,
             "file": f.exists(),
             "commit": scene_has_commit(chapter, scene),
-            "review": review_cell.strip()[:40].replace("\n", " "),
+            "review": review_preview(review_cell, st),
         })
     # 下一场 ＝ 切片表顺序里**第一个还没有稿件文件**的场（与 cron prompt 的选片规则同口径）
     nxt = None
@@ -161,6 +209,16 @@ SELFTEST_CASES = [
      "结论「X，不成立」这一族 0 次", "none"),
 ]
 
+# 预览自测：**预览与 status 同源**（closed 的场不得显示成「退回」）
+PREVIEW_CASES = [
+    ("closed → 预览取销账标记（不是单元格开头那句「退回」）",
+     "**退回 1 项（字级）**：L19 错字<br>**✅ 销账（2026-12-10）**：新 sha `2323607` → A1 通过",
+     "closed", ("销账", "通过", "已清")),
+    ("pending → 预览取退回标记",
+     "**退回 1 项（字级）**：L19 错字", "pending", ("退回",)),
+    ("none → 预览是 -", "", "none", ()),
+]
+
 
 def run_selftest():
     print("=== chapter_state 判据自测 ===")
@@ -180,6 +238,20 @@ def run_selftest():
     good = len(rows) == 1 and rows[0] == ("A1", " 右栏写着「✅ 销账」两字 ")
     ok = ok and good
     print(f"  [{'OK  ' if good else 'FAIL'}] 右栏取 index 3 → {rows}")
+
+    print("\n=== 预览自测（预览必须与 status 同源）===")
+    for name, cell, expect_state, must in PREVIEW_CASES:
+        st = cell_state(cell)
+        prev = review_preview(cell, st)
+        if expect_state == "none":
+            good = (st == expect_state) and (prev == "-")
+        else:
+            good = (st == expect_state) and any(m in prev for m in must)
+        # 反向：closed 的场**预览不得以「退回」开头**（那正是被修掉的那个误导）
+        if expect_state == "closed":
+            good = good and not prev.startswith(REJECT)
+        ok = ok and good
+        print(f"  [{'OK  ' if good else 'FAIL'}] {name} → {prev[:52]!r}")
     return 0 if ok else 1
 
 
