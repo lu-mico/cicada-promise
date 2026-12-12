@@ -185,6 +185,21 @@ else
   EXPECT="切片 $NEXT"
 fi
 
+# ── 「等过审」闸门（2026-12-12 主编交办「B3 等 A3 过审后再动」）────────────
+# 上一场已交稿但**还没复审通过** → 21:30 槽按顺序闸门**不写新场** → 当晚 0 commit
+# 属**预期**，不是漏跑 → 不告警 · 不补跑（否则每晚必误报 🔴，且补跑也补不出东西）。
+# 判据来自仓库侧脚本 tracks/chapter_state.py（NEXT_ELIGIBLE／WAIT_REVIEW）。
+# ⚠️ chapter_state 读不出来（脚本缺失／报错）→ **按没有闸门处理**（旧行为 · 宁可误报不漏报）。
+WAIT_REVIEW="none"
+NEXT_ELIGIBLE="none"
+if [ -f "tracks/chapter_state.py" ]; then
+  _cs="$(python3 tracks/chapter_state.py --chapter "$CHAPTER" 2>/dev/null || true)"
+  WAIT_REVIEW="$(printf '%s\n' "$_cs" | sed -n 's/^WAIT_REVIEW=//p' | head -1)"
+  NEXT_ELIGIBLE="$(printf '%s\n' "$_cs" | sed -n 's/^NEXT_ELIGIBLE=//p' | head -1)"
+  [ -z "$WAIT_REVIEW" ] && WAIT_REVIEW="none"
+  [ -z "$NEXT_ELIGIBLE" ] && NEXT_ELIGIBLE="none"
+fi
+
 # 统计当日 cron runs 条目：**成功条目 / 被掐条目**（R42：error 不算「跑过」）
 count_runs() {
   openclaw cron runs --id "$JOB" 2>/dev/null | python3 -c "
@@ -230,6 +245,15 @@ if [ -n "$UNCOMMITTED" ] && [ "${COMMITS:-0}" -ge 1 ]; then
   exit 0
 fi
 read -r RUNS_OK RUNS_BAD <<<"$(count_runs)"
+
+# ── 「等过审」→ 当晚 0 commit 属预期（先判这个，再判漏跑）──────────────────
+# 顺序：① 有 commit → 正常；② **在等某场过审** → 预期 0 commit（不告警不补跑）；
+#      ③ 有成功条目但 0 commit → 异常（只告警）；④ 槽被掐／零条目 → 补跑。
+if [ "$WAIT_REVIEW" != "none" ]; then
+  echo "[${CHAPTER}-verify] SLOT_DATE=$SLOT_DATE 槽日状态：等 ${WAIT_REVIEW} 复审通过后再动下一场（NEXT_ELIGIBLE=${NEXT_ELIGIBLE}）→ 当晚 0 commit 属预期（顺序闸门 · 主编 2026-12-12 交办）→ 不告警 · 不补跑。" >> /tmp/${CHAPTER}-verify-last.log
+  echo "ℹ️ ${CHAPTER}（槽日 $SLOT_DATE）：等 ${WAIT_REVIEW} 复审通过后再写下一场（顺序闸门 · tracks/chapter_state.py 的 WAIT_REVIEW=）→ 当晚 0 commit 属预期，无需人工查，也不用补跑。"
+  exit 0
+fi
 
 # 当日已有切片 commit → 正常
 if [ "$COMMITS" -ge 1 ]; then echo "NO_REPLY"; exit 0; fi

@@ -163,6 +163,47 @@ def scene_has_commit(chapter, scene):
     return any(f"{chapter} {scene} 切片" in l for l in log.split("\n"))
 
 
+def eligible_from_scenes(scenes):
+    """下一场「**可以动**」的场 —— 把「等过审」做成机器闸门（2026-12-12）。
+
+    为什么要有它（主编 2026-12-12 交办：「B3 等 A3 过审后再动」）：
+        旧口径只有两种：`NEXT=`（表序第一个**没有稿件文件**的场）与 `PENDING_FIX=`
+        （有**未销账的退回**要修）→ **「上一场已交稿、但还没复审通过」这个状态两边都不管**
+        → 21:30 槽会在 A3 刚交稿、复审还没来的那一夜直接开写 B3 → **越序交付**。
+        → 交割顺序的等待条件必须**落在仓库侧脚本里**（R48／R51：红线不住在 prompt 里）。
+
+    判据（按优先级）：
+        ① 有**未销账的退回** → 先修那一场（与旧口径一致 · PENDING_FIX 优先）
+        ② 否则取表序第一个「**未写**」的场 cand
+        ③ cand 之前的每一场都必须 **已提交 且 已复审通过（closed）**
+           —— 没提交 → WAIT_COMMIT；提交了但没过审 → WAIT_REVIEW
+           → 任一不满足 → **本槽不写新场**（eligible=none）
+
+    返回 (eligible, wait_review, wait_commit)；三者都可为 None。
+    """
+    # ① 未销账的退回 → 先修那一场
+    for s in scenes:
+        if s["state"] == "pending":
+            return s["scene"], None, None
+    # ② 表序第一个「未写」的场
+    cand = None
+    for s in scenes:
+        if not s["file"]:
+            cand = s["scene"]
+            break
+    if cand is None:
+        return None, None, None
+    # ③ cand 之前的每一场：已提交 且 已过审
+    for s in scenes:
+        if s["scene"] == cand:
+            break
+        if not s["commit"]:
+            return None, None, s["scene"]
+        if s["state"] != "closed":
+            return None, s["scene"], None
+    return cand, None, None
+
+
 def collect(chapter):
     """现况 → dict。**不依赖 prompt 里的快照行**（R53）。"""
     track = REPO / "tracks" / f"{chapter}-daily.md"
@@ -187,7 +228,9 @@ def collect(chapter):
             nxt = s["scene"]
             break
     pending = [s["scene"] for s in scenes if s["state"] == "pending"]
-    return {"chapter": chapter, "scenes": scenes, "next": nxt, "pending": pending}
+    eligible, wait_review, wait_commit = eligible_from_scenes(scenes)
+    return {"chapter": chapter, "scenes": scenes, "next": nxt, "pending": pending,
+            "eligible": eligible, "wait_review": wait_review, "wait_commit": wait_commit}
 
 
 # ── 自测（判据必须能失败：R48／R51）────────────────────────────────────────
@@ -210,6 +253,34 @@ SELFTEST_CASES = [
 ]
 
 # 预览自测：**预览与 status 同源**（closed 的场不得显示成「退回」）
+# ── 「等过审」闸门用例（纯函数 · 吃构造出来的 scene 列表）────────────────────
+# 口径见 eligible_from_scenes 的 docstring。⚠️ 每条都必须**能失败**（--prove 会换坏判据）。
+ELIGIBLE_CASES = [
+    ("前序全部已提交且已过审 → 下一场可动",
+     [{"scene": "A1", "state": "closed", "file": True, "commit": True},
+      {"scene": "B1", "state": "closed", "file": True, "commit": True},
+      {"scene": "A2", "state": "none", "file": False, "commit": False}],
+     ("A2", None, None)),
+    ("上一场已提交但**还没过审** → 本槽不写新场（等过审）",
+     [{"scene": "A1", "state": "closed", "file": True, "commit": True},
+      {"scene": "B1", "state": "none", "file": True, "commit": True},
+      {"scene": "A2", "state": "none", "file": False, "commit": False}],
+     (None, "B1", None)),
+    ("上一场**还没提交** → 等提交（不是等过审）",
+     [{"scene": "A1", "state": "closed", "file": True, "commit": True},
+      {"scene": "B1", "state": "none", "file": True, "commit": False},
+      {"scene": "A2", "state": "none", "file": False, "commit": False}],
+     (None, None, "B1")),
+    ("有未销账的退回 → 先修那一场（优先级高于写新场）",
+     [{"scene": "A1", "state": "pending", "file": True, "commit": True},
+      {"scene": "B1", "state": "none", "file": False, "commit": False}],
+     ("A1", None, None)),
+    ("六场齐（无未写场）→ 无可动场（章级阶段）",
+     [{"scene": "A1", "state": "closed", "file": True, "commit": True},
+      {"scene": "B1", "state": "closed", "file": True, "commit": True}],
+     (None, None, None)),
+]
+
 PREVIEW_CASES = [
     ("closed → 预览取销账标记（不是单元格开头那句「退回」）",
      "**退回 1 项（字级）**：L19 错字<br>**✅ 销账（2026-12-10）**：新 sha `2323607` → A1 通过",
@@ -239,6 +310,13 @@ def run_selftest():
     ok = ok and good
     print(f"  [{'OK  ' if good else 'FAIL'}] 右栏取 index 3 → {rows}")
 
+    print("\n=== 「等过审」闸门自测（NEXT_ELIGIBLE／WAIT_REVIEW／WAIT_COMMIT）===")
+    for name, scenes, expect in ELIGIBLE_CASES:
+        got = eligible_from_scenes(scenes)
+        good = got == expect
+        ok = ok and good
+        print(f"  [{'OK  ' if good else 'FAIL'}] {name} → eligible={got[0]} wait_review={got[1]} wait_commit={got[2]}（期望 {expect}）")
+
     print("\n=== 预览自测（预览必须与 status 同源）===")
     for name, cell, expect_state, must in PREVIEW_CASES:
         st = cell_state(cell)
@@ -256,10 +334,11 @@ def run_selftest():
 
 
 def prove_can_fail():
-    """把销账标记换成坏的 → 自测必须变红（证明这些用例真在检验判据）。"""
-    global CLOSED_MARKERS
+    """把判据换成坏的 → 自测必须变红（证明这些用例真在检验判据）。"""
+    global CLOSED_MARKERS, eligible_from_scenes
     print("=== 证明 chapter_state 的判据「能失败」 ===")
     original = CLOSED_MARKERS
+    original_eligible = eligible_from_scenes
     try:
         CLOSED_MARKERS = ("销账",)          # 坏的旧判据：只认「销账」，不认「通过／已清」
         failed = [n for n, c, e in SELFTEST_CASES if cell_state(c) != e]
@@ -268,9 +347,36 @@ def prove_can_fail():
             print("  [FAIL] 换坏判据后用例仍全绿 → 这些用例是摆设！")
             return 1
         print(f"  [OK  ] 用例会变红（如：{failed[0]}）")
+
+        # 坏判据②：闸门只看「有没有过审」· **不看有没有提交** → 「等提交」那条必须变红
+        def bad_eligible(scenes):
+            cand = None
+            for s in scenes:
+                if s["state"] == "pending":
+                    return s["scene"], None, None
+                if not s["file"]:
+                    cand = s["scene"]
+                    break
+            if cand is None:
+                return None, None, None
+            for s in scenes:
+                if s["scene"] == cand:
+                    break
+                if s["state"] != "closed":
+                    return None, s["scene"], None
+            return cand, None, None
+
+        eligible_from_scenes = bad_eligible
+        failed2 = [n for n, sc, e in ELIGIBLE_CASES if bad_eligible(sc) != e]
+        print(f"  坏判据（闸门不看提交状态）下失败用例数：{len(failed2)}")
+        if not failed2:
+            print("  [FAIL] 换坏判据后闸门用例仍全绿 → 这些用例是摆设！")
+            return 1
+        print(f"  [OK  ] 闸门用例会变红（如：{failed2[0]}）")
         return 0
     finally:
         CLOSED_MARKERS = original
+        eligible_from_scenes = original_eligible
 
 
 def main():
@@ -295,6 +401,10 @@ def main():
               f"commit={'yes' if s['commit'] else 'no'} review={s['review']}")
     print(f"NEXT={st['next'] or 'none'}")
     print(f"PENDING_FIX={','.join(st['pending']) if st['pending'] else 'none'}")
+    # 🟢 「等过审」闸门（2026-12-12）：NEXT_ELIGIBLE 才是**本槽该动**的场
+    print(f"NEXT_ELIGIBLE={st['eligible'] or 'none'}")
+    print(f"WAIT_REVIEW={st['wait_review'] or 'none'}")
+    print(f"WAIT_COMMIT={st['wait_commit'] or 'none'}")
     return 0
 
 
